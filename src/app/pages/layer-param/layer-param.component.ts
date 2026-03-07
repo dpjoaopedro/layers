@@ -30,7 +30,6 @@ export class LayerParamComponent implements OnInit, OnDestroy {
 
     // Profiles state
     profileFilterControl: FormControl;
-    newProfileNameControl: FormControl;
     selectedProfileName: string;
     contextProfiles: LayerProfile[] = [];
     readonly FIXED_PROFILES: string[];
@@ -49,7 +48,6 @@ export class LayerParamComponent implements OnInit, OnDestroy {
         });
 
         this.profileFilterControl = this.fb.control('') as FormControl;
-        this.newProfileNameControl = this.fb.control('', Validators.required) as FormControl;
         this.FIXED_PROFILES = this.layerService.FIXED_PROFILES;
         this.selectedProfileName = this.FIXED_PROFILES[0];
     }
@@ -70,15 +68,32 @@ export class LayerParamComponent implements OnInit, OnDestroy {
                 const isIndexerValid = indexer && this.indexers.some(i => i.id === indexer);
 
                 if (indexer && isIndexerValid) {
+
                     const foundConfig = this.layerService.getConfig(product);
                     if (foundConfig) {
                         this.config = foundConfig;
                         this.aggregatorFieldDef = foundConfig.fields.find((f: any) => f.name === foundConfig.aggregator) || null;
-                        this.resetAndInitializeGroups();
 
                         // Check if there is an active parameterization to unlock profiles
                         const existingParam = this.layerService.getParameterization(product, indexer);
                         this.hasActiveParameterization = !!existingParam;
+
+                        // Load blocks from the active profile (or parameterization) if one exists
+                        if (existingParam) {
+                            const activeProfile = existingParam.activeProfileId
+                                ? this.layerService.getProfilesByContext(product, indexer).find(p => p.id === existingParam.activeProfileId)
+                                : null;
+                            const blocksToLoad = activeProfile?.blocks?.length ? activeProfile.blocks
+                                : existingParam.blocks?.length ? existingParam.blocks
+                                : null;
+                            if (blocksToLoad) {
+                                this.populateFormFromBlocks(blocksToLoad);
+                            } else {
+                                this.resetAndInitializeGroups();
+                            }
+                        } else {
+                            this.resetAndInitializeGroups();
+                        }
                     } else {
                         this.config = null;
                         this.aggregatorFieldDef = null;
@@ -129,6 +144,23 @@ export class LayerParamComponent implements OnInit, OnDestroy {
         this.addGroup();
     }
 
+    private populateFormFromBlocks(blocks: any[]) {
+        this.clearGroups();
+        blocks.forEach(block => {
+            const group = this.createGroup();
+            group.patchValue({ aggregatorValue: block.aggregatorValue });
+            const rangesArray = group.get('ranges') as FormArray;
+            while (rangesArray.length > 0) rangesArray.removeAt(0);
+            block.ranges.forEach((rangeValue: any) => {
+                const rangeGrp = this.createRangeGroup();
+                rangeGrp.patchValue(rangeValue);
+                rangesArray.push(rangeGrp);
+            });
+            this.groups.push(group);
+            this.expandedGroups.push(false);
+        });
+    }
+
     createGroup(): FormGroup {
         // Find if aggregator is required based on its definition
         const aggValidators = this.aggregatorFieldDef && this.aggregatorFieldDef.isRequired ? [Validators.required] : [];
@@ -142,11 +174,13 @@ export class LayerParamComponent implements OnInit, OnDestroy {
     addGroup() {
         this.groups.push(this.createGroup());
         this.expandedGroups.push(true); // new groups are expanded by default
+        if (this.hasActiveParameterization) this.paramForm.markAsDirty();
     }
 
     removeGroup(index: number) {
         this.groups.removeAt(index);
         this.expandedGroups.splice(index, 1);
+        if (this.hasActiveParameterization) this.paramForm.markAsDirty();
     }
 
     toggleGroup(index: number) {
@@ -175,10 +209,12 @@ export class LayerParamComponent implements OnInit, OnDestroy {
 
     addRangeToGroup(groupIndex: number) {
         this.getRanges(groupIndex).push(this.createRangeGroup());
+        if (this.hasActiveParameterization) this.paramForm.markAsDirty();
     }
 
     removeRangeFromGroup(groupIndex: number, rangeIndex: number) {
         this.getRanges(groupIndex).removeAt(rangeIndex);
+        if (this.hasActiveParameterization) this.paramForm.markAsDirty();
     }
 
     // Custom validator to check for min/max overlapping within a group's ranges
@@ -213,9 +249,20 @@ export class LayerParamComponent implements OnInit, OnDestroy {
         if (this.paramForm.valid && this.config) {
             const rawBlocks = this.paramForm.getRawValue().groups;
             const indexer = this.selectionForm.get('indexer')?.value;
+            const product = this.config.product;
+            const isFirstSave = !this.hasActiveParameterization;
+
+            if (isFirstSave) {
+                // First save: create Default profile with the current blocks, then create
+                // Alta Vol and After Market (cloning Default's blocks), and activate Default.
+                const defaultProfile = this.layerService.saveProfileByName('Default', product, indexer, rawBlocks);
+                this.layerService.ensureDefaultProfiles(product, indexer);
+                this.layerService.activateProfile(defaultProfile.id);
+                activeProfileId = defaultProfile.id;
+            }
 
             const newParam: LayerParameterization = {
-                product: this.config.product,
+                product: product,
                 indexer: indexer,
                 blocks: rawBlocks,
                 activeProfileId: activeProfileId
@@ -223,6 +270,11 @@ export class LayerParamComponent implements OnInit, OnDestroy {
 
             this.layerService.saveParameterization(newParam);
             this.hasActiveParameterization = true;
+            this.paramForm.markAsPristine();
+
+            if (isFirstSave) {
+                this.refreshContextProfiles();
+            }
 
             this.showSuccess = true;
             setTimeout(() => this.showSuccess = false, 3000);
@@ -237,6 +289,12 @@ export class LayerParamComponent implements OnInit, OnDestroy {
     }
 
     // -- Profiles Management --
+
+    get productsWithIndexers(): LayerProduct[] {
+        return this.layerService.getProducts().filter(
+            p => this.layerService.getIndexersForProduct(p.id).length > 0
+        );
+    }
 
     get filteredLayers() {
         const term = (this.profileFilterControl.value || '').toLowerCase();
@@ -268,55 +326,45 @@ export class LayerParamComponent implements OnInit, OnDestroy {
         }
     }
 
-    saveAndApplyProfile() {
-        if (!this.config || this.paramForm.invalid || this.newProfileNameControl.invalid) {
+    createProfile(profile: LayerProfile) {
+        if (!this.config) return;
+        const indexer = this.selectionForm.get('indexer')?.value;
+        const rawBlocks = this.paramForm.getRawValue().groups;
+        this.layerService.saveProfileByName(profile.name, profile.product, indexer, rawBlocks);
+        this.refreshContextProfiles();
+    }
+
+    saveActiveProfile(profile: LayerProfile) {
+        if (!this.config || this.paramForm.invalid) {
             this.paramForm.markAllAsTouched();
+            for (let i = 0; i < this.groups.length; i++) {
+                if (this.groups.at(i).invalid) this.expandedGroups[i] = true;
+            }
             return;
         }
-
-        const indexer = this.selectionForm.get('indexer')?.value;
-        const profileName = this.newProfileNameControl.value;
-        const profile = this.layerService.saveProfileByName(
-            profileName,
-            this.config.product,
-            indexer,
-            this.paramForm.getRawValue().groups
-        );
-        this.layerService.activateProfile(profile.id);
-        this.submit(profile.id);
+        const rawBlocks = this.paramForm.getRawValue().groups;
+        this.layerService.saveProfileByName(profile.name, profile.product, profile.indexer, rawBlocks);
+        const newParam: LayerParameterization = {
+            product: profile.product,
+            indexer: profile.indexer,
+            blocks: rawBlocks,
+            activeProfileId: profile.id
+        };
+        this.layerService.saveParameterization(newParam);
+        this.paramForm.markAsPristine();
         this.refreshContextProfiles();
-        this.newProfileNameControl.reset();
+        this.showSuccess = true;
+        setTimeout(() => this.showSuccess = false, 3000);
     }
 
     applyProfile(profile: LayerProfile) {
         if (!profile.blocks || profile.blocks.length === 0) return;
+        if (!this.config) return;
 
-        this.selectionForm.patchValue({
-            product: profile.product,
-            indexer: profile.indexer
-        });
-
-        setTimeout(() => {
-            if (this.config) {
-                this.clearGroups();
-                profile.blocks.forEach(block => {
-                    const group = this.createGroup();
-                    group.patchValue({ aggregatorValue: block.aggregatorValue });
-                    const rangesArray = group.get('ranges') as FormArray;
-                    while (rangesArray.length > 0) rangesArray.removeAt(0);
-                    block.ranges.forEach(rangeValue => {
-                        const rangeGrp = this.createRangeGroup();
-                        rangeGrp.patchValue(rangeValue);
-                        rangesArray.push(rangeGrp);
-                    });
-                    this.groups.push(group);
-                    this.expandedGroups.push(false);
-                });
-                this.layerService.activateProfile(profile.id);
-                this.submit(profile.id);
-                this.refreshContextProfiles();
-            }
-        });
+        this.populateFormFromBlocks(profile.blocks);
+        this.layerService.activateProfile(profile.id);
+        this.submit(profile.id);
+        this.refreshContextProfiles();
     }
 
     // --- Sub-Navigation Actions ---

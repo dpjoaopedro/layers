@@ -79,4 +79,17 @@ export class LayerCadastrosComponent implements OnInit {
   getIndexerName(id: string): string {
     return this.indexers.find(i => i.id === id)?.name || id;
   }
+
+  get groupedLinks(): Array<{ productId: string; productName: string; indexerNames: string[] }> {
+    const map = new Map<string, string[]>();
+    for (const link of this.productIndexers) {
+      if (!map.has(link.productId)) map.set(link.productId, []);
+      map.get(link.productId)!.push(this.getIndexerName(link.indexerId));
+    }
+    return Array.from(map.entries()).map(([productId, indexerNames]) => ({
+      productId,
+      productName: this.getProductName(productId),
+      indexerNames
+    }));
+  }
 }

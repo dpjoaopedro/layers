@@ -17,7 +17,7 @@ export interface LayerProductIndexer {
 
 export interface LayerFieldConfig {
     name: string;
-    label: string;
+    label?: string;
     isRequired: boolean;
 }
 
@@ -132,10 +132,18 @@ export class LayerService {
 
     saveProfile(profile: LayerProfile) {
         const existingIndex = this.profiles.findIndex(p => p.id === profile.id);
-        if (existingIndex > -1) {
-            this.profiles[existingIndex] = profile;
-        } else {
+        
+        if (existingIndex === -1) {
+            // Check if adding a new profile would exceed the 3-profile limit for this context
+            const contextProfiles = this.profiles.filter(
+                p => p.product === profile.product && p.indexer === profile.indexer
+            );
+            if (contextProfiles.length >= 3) {
+                throw new Error(`Cannot create more than 3 profiles for ${profile.product} - ${profile.indexer}. Current profiles: ${contextProfiles.map(p => p.name).join(', ')}`);
+            }
             this.profiles.push(profile);
+        } else {
+            this.profiles[existingIndex] = profile;
         }
         this.saveToStorage();
         console.log('[LayerService] Current Profiles:', this.profiles);
@@ -239,9 +247,50 @@ export class LayerService {
 
     // -- Fixed-profile helpers --
 
+    /** Ensure the 3 default profiles exist for a (product, indexer) context.
+     *  Creates Default, Alta Vol, and After Market profiles if they don't exist.
+     *  Alta Vol and After Market clone Default's blocks if Default exists. */
+    ensureDefaultProfiles(product: string, indexer: string): void {
+        const FIXED_NAMES = this.FIXED_PROFILES; // ['Default', 'Alta Vol', 'After Market']
+        
+        for (const profileName of FIXED_NAMES) {
+            const id = `${product}_${indexer}_${profileName}`;
+            const exists = this.profiles.find(p => p.id === id);
+            
+            if (!exists) {
+                // For Alta Vol / After Market, seed blocks from the currently applied profile
+                // (or from Default if no profile is active yet)
+                let blocks: LayerProfileBlock[] = [];
+                if (profileName !== 'Default') {
+                    const appliedProfile =
+                        this.profiles.find(p => p.product === product && p.indexer === indexer && p.isActive) ??
+                        this.profiles.find(p => p.id === `${product}_${indexer}_Default`);
+                    if (appliedProfile?.blocks?.length) {
+                        blocks = JSON.parse(JSON.stringify(appliedProfile.blocks));
+                    }
+                }
+                
+                const newProfile: LayerProfile = {
+                    id,
+                    name: profileName,
+                    product,
+                    indexer,
+                    blocks,
+                    isActive: false
+                };
+                this.profiles.push(newProfile);
+            }
+        }
+        
+        this.saveToStorage();
+    }
+
     /** Upsert a profile by name for a given (product, indexer) context.
      *  Returns the (new or updated) profile. */
     saveProfileByName(name: string, product: string, indexer: string, blocks: LayerProfileBlock[]): LayerProfile {
+        // Ensure default profiles exist first
+        this.ensureDefaultProfiles(product, indexer);
+        
         const id = `${product}_${indexer}_${name}`;
         const existing = this.profiles.find(p => p.id === id);
         if (existing) {
@@ -262,5 +311,30 @@ export class LayerService {
         if (!profile) return false;
         this.activateProfile(profile.id);
         return true;
+    }
+    
+    /** Apply a named profile to multiple indexers of a product.
+     *  Only updates existing parametrizations where the profile has been created (blocks.length > 0).
+     *  Returns applied count and list of skipped indexer IDs. */
+    applyProfileToMultipleIndexers(profileName: string, product: string, indexerIds: string[]): { applied: number; skipped: string[] } {
+        let applied = 0;
+        const skipped: string[] = [];
+
+        for (const indexerId of indexerIds) {
+            const param = this.getParameterization(product, indexerId);
+            if (param) {
+                const contextProfileId = `${product}_${indexerId}_${profileName}`;
+                const contextProfile = this.profiles.find(p => p.id === contextProfileId);
+                if (contextProfile && contextProfile.blocks.length > 0) {
+                    this.activateProfile(contextProfileId);
+                    applied++;
+                } else {
+                    skipped.push(indexerId);
+                }
+            } else {
+                skipped.push(indexerId);
+            }
+        }
+        return { applied, skipped };
     }
 }

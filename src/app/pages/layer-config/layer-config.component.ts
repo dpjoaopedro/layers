@@ -40,6 +40,12 @@ export class LayerConfigComponent implements OnInit {
         this.productIndexers = this.layerService.getProductIndexers();
     }
 
+    get productsWithIndexers(): LayerProduct[] {
+        return this.layerService.getProducts().filter(
+            p => this.layerService.getIndexersForProduct(p.id).length > 0
+        );
+    }
+
     get fields() {
         return this.layerForm.get('fields') as FormArray;
     }
@@ -47,7 +53,7 @@ export class LayerConfigComponent implements OnInit {
     createField(name: string, label: string, isRequired: boolean = false): FormGroup {
         return this.fb.group({
             name: [{ value: name, disabled: isRequired }, Validators.required],
-            label: [label, Validators.required],
+            label: [label],
             isRequired: [isRequired]
         });
     }
