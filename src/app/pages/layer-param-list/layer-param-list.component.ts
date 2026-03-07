@@ -1,6 +1,7 @@
-import { Component, OnInit, Output, EventEmitter } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
 import { LayerService, LayerParameterization, LayerProduct, LayerIndexer, LayerProfile } from '../../services/layer.service';
 
 @Component({
@@ -10,9 +11,6 @@ import { LayerService, LayerParameterization, LayerProduct, LayerIndexer, LayerP
   styleUrl: './layer-param-list.component.css',
 })
 export class LayerParamListComponent implements OnInit {
-  @Output() editParam = new EventEmitter<{ productId: string, indexerId: string }>();
-  @Output() createNew = new EventEmitter<void>();
-
   parameterizations: LayerParameterization[] = [];
   products: LayerProduct[] = [];
   indexers: LayerIndexer[] = [];
@@ -27,7 +25,7 @@ export class LayerParamListComponent implements OnInit {
   bulkApplySuccess = false;
   readonly FIXED_PROFILES: string[];
 
-  constructor(private layerService: LayerService) {
+  constructor(private layerService: LayerService, private router: Router) {
     this.FIXED_PROFILES = this.layerService.FIXED_PROFILES;
   }
 
@@ -56,11 +54,13 @@ export class LayerParamListComponent implements OnInit {
   }
 
   onEdit(param: LayerParameterization) {
-    this.editParam.emit({ productId: param.product, indexerId: param.indexer });
+    this.router.navigate(['/parametrizacao'], {
+      queryParams: { product: param.product, indexer: param.indexer },
+    });
   }
 
   onCreate() {
-    this.createNew.emit();
+    this.router.navigate(['/parametrizacao']);
   }
 
   // Bulk Apply Methods

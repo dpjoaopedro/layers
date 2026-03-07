@@ -1,17 +1,19 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 
-import { LayerParamList } from './layer-param-list';
+import { LayerParamListComponent } from './layer-param-list.component';
 
-describe('LayerParamList', () => {
-  let component: LayerParamList;
-  let fixture: ComponentFixture<LayerParamList>;
+describe('LayerParamListComponent', () => {
+  let component: LayerParamListComponent;
+  let fixture: ComponentFixture<LayerParamListComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [LayerParamList],
+      imports: [LayerParamListComponent],
+      providers: [provideRouter([])],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(LayerParamList);
+    fixture = TestBed.createComponent(LayerParamListComponent);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

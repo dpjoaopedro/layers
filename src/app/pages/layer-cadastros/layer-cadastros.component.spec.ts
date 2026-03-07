@@ -1,17 +1,17 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { LayerCadastros } from './layer-cadastros';
+import { LayerCadastrosComponent } from './layer-cadastros.component';
 
-describe('LayerCadastros', () => {
-  let component: LayerCadastros;
-  let fixture: ComponentFixture<LayerCadastros>;
+describe('LayerCadastrosComponent', () => {
+  let component: LayerCadastrosComponent;
+  let fixture: ComponentFixture<LayerCadastrosComponent>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [LayerCadastros],
+      imports: [LayerCadastrosComponent],
     }).compileComponents();
 
-    fixture = TestBed.createComponent(LayerCadastros);
+    fixture = TestBed.createComponent(LayerCadastrosComponent);
     component = fixture.componentInstance;
     await fixture.whenStable();
   });

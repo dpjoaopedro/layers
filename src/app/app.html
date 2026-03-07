@@ -1,23 +1,46 @@
-<div class="h-screen flex flex-col bg-neutral-900">
-    <!-- Top Navigation Tabs -->
-    <div class="bg-neutral-900 border-b border-neutral-700 p-4 shrink-0 flex items-center justify-center gap-4">
-        <button (click)="activeTab = 'config'" [class.bg-blue-600]="activeTab === 'config'"
-            [class.text-white]="activeTab === 'config'" [class.bg-neutral-800]="activeTab !== 'config'"
-            [class.text-neutral-400]="activeTab !== 'config'"
-            class="px-6 py-2 rounded-lg font-bold transition-all hover:bg-neutral-700">
-            Configuração
-        </button>
-        <button (click)="activeTab = 'param'" [class.bg-emerald-600]="activeTab === 'param'"
-            [class.text-white]="activeTab === 'param'" [class.bg-neutral-800]="activeTab !== 'param'"
-            [class.text-neutral-400]="activeTab !== 'param'"
-            class="px-6 py-2 rounded-lg font-bold transition-all hover:bg-neutral-700">
-            Parametrização
-        </button>
+<div class="h-screen flex bg-bb-bg text-bb-text overflow-hidden">
+  <!-- Sidebar -->
+  <nav class="w-48 bg-bb-panel border-r border-bb-border flex flex-col shrink-0">
+    <!-- Brand -->
+    <div class="px-3 py-3 border-b border-bb-border">
+      <span class="text-bb-accent font-bold text-sm tracking-widest uppercase">Layer</span>
+      <span class="text-bb-text-muted text-[10px] ml-1 tracking-wider">SYSTEM</span>
     </div>
 
-    <!-- Content Area -->
-    <div class="flex-1 overflow-auto">
-        <app-layer-config *ngIf="activeTab === 'config'"></app-layer-config>
-        <app-layer-param *ngIf="activeTab === 'param'"></app-layer-param>
+    <!-- Nav Items -->
+    <div class="flex-1 py-2 flex flex-col gap-0.5 px-1.5">
+      <a routerLink="/cadastros" routerLinkActive="bb-nav-active"
+        class="bb-nav-item">
+        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
+        </svg>
+        <span>Cadastros</span>
+      </a>
+      <a routerLink="/config" routerLinkActive="bb-nav-active"
+        class="bb-nav-item">
+        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.066 2.573c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.573 1.066c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.066-2.573c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+        <span>Configuração</span>
+      </a>
+      <a routerLink="/parametrizacoes" routerLinkActive="bb-nav-active"
+        class="bb-nav-item">
+        <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M4 14h16M4 18h16"/>
+        </svg>
+        <span>Parametrizações</span>
+      </a>
     </div>
+
+    <!-- Footer -->
+    <div class="px-3 py-2 border-t border-bb-border text-[10px] text-bb-text-muted tracking-wider uppercase">
+      v1.0
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="flex-1 overflow-auto">
+    <router-outlet></router-outlet>
+  </main>
 </div>

@@ -2,16 +2,14 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormArray, Validators, ReactiveFormsModule } from '@angular/forms';
 import { LayerService, LayerConfig, LayerProduct, LayerIndexer, LayerProductIndexer } from '../../services/layer.service';
-import { LayerCadastrosComponent } from '../layer-cadastros/layer-cadastros.component';
 
 @Component({
     selector: 'app-layer-config',
-    imports: [CommonModule, ReactiveFormsModule, LayerCadastrosComponent],
+    imports: [CommonModule, ReactiveFormsModule],
     templateUrl: './layer-config.component.html',
     styleUrl: './layer-config.component.css',
 })
 export class LayerConfigComponent implements OnInit {
-    activeSubTab: 'cadastro' | 'config' = 'cadastro';
     layerForm: FormGroup;
 
     products: LayerProduct[] = [];

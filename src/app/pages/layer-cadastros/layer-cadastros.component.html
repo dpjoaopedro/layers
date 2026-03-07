@@ -1,97 +1,86 @@
-<div class="mb-10 space-y-8">
+<div class="p-4 space-y-4">
+    <!-- Page Header -->
+    <div class="flex items-center justify-between border-b border-bb-border pb-2">
+        <h1 class="text-sm font-bold text-bb-accent uppercase tracking-widest">Cadastros</h1>
+        <span class="text-[10px] text-bb-text-muted uppercase tracking-wider">Produtos &middot; Indexadores &middot; Vínculos</span>
+    </div>
+
     <!-- Forms Row -->
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-3">
         <!-- Produto Form -->
-        <div class="p-6 bg-neutral-900 rounded-xl border border-neutral-700/50 shadow-inner flex flex-col">
-            <h4 class="text-sm font-semibold text-blue-400 uppercase tracking-widest mb-4">Novo Produto</h4>
-            <form [formGroup]="productForm" (ngSubmit)="addProduct()" class="flex flex-col gap-3 flex-1">
+        <div class="p-3 bg-bb-panel border border-bb-border rounded-sm">
+            <h4 class="text-[10px] font-bold text-bb-accent uppercase tracking-widest mb-2">Novo Produto</h4>
+            <form [formGroup]="productForm" (ngSubmit)="addProduct()" class="flex flex-col gap-2">
                 <input type="text" formControlName="name" placeholder="Nome do Produto"
-                    class="w-full px-4 py-2 bg-neutral-800 border border-neutral-700 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-neutral-100 placeholder-neutral-500 transition-all">
-                <div class="flex-1"></div>
+                    class="w-full px-2 py-1.5 bg-bb-bg border border-bb-border rounded-sm text-bb-text placeholder-bb-text-muted text-sm focus:border-bb-accent focus:outline-none transition-colors">
                 <button type="submit" [disabled]="productForm.invalid"
-                    class="w-full py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold disabled:opacity-50 transition-colors shadow-lg active:scale-95">
-                    Cadastrar Produto
+                    class="w-full py-1.5 bg-bb-accent hover:bg-bb-accent-hover text-black rounded-sm font-bold text-xs disabled:opacity-40 transition-colors">
+                    Cadastrar
                 </button>
             </form>
         </div>
 
         <!-- Indexador Form -->
-        <div class="p-6 bg-neutral-900 rounded-xl border border-neutral-700/50 shadow-inner flex flex-col">
-            <h4 class="text-sm font-semibold text-indigo-400 uppercase tracking-widest mb-4">Novo Indexador</h4>
-            <form [formGroup]="indexerForm" (ngSubmit)="addIndexer()" class="flex flex-col gap-3 flex-1">
+        <div class="p-3 bg-bb-panel border border-bb-border rounded-sm">
+            <h4 class="text-[10px] font-bold text-bb-cyan uppercase tracking-widest mb-2">Novo Indexador</h4>
+            <form [formGroup]="indexerForm" (ngSubmit)="addIndexer()" class="flex flex-col gap-2">
                 <input type="text" formControlName="name" placeholder="Nome do Indexador"
-                    class="w-full px-4 py-2 bg-neutral-800 border border-neutral-700 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 text-neutral-100 placeholder-neutral-500 transition-all">
-                <div class="flex-1"></div>
+                    class="w-full px-2 py-1.5 bg-bb-bg border border-bb-border rounded-sm text-bb-text placeholder-bb-text-muted text-sm focus:border-bb-cyan focus:outline-none transition-colors">
                 <button type="submit" [disabled]="indexerForm.invalid"
-                    class="w-full py-2 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg font-bold disabled:opacity-50 transition-colors shadow-lg active:scale-95">
-                    Cadastrar Indexador
+                    class="w-full py-1.5 bg-bb-cyan hover:opacity-80 text-black rounded-sm font-bold text-xs disabled:opacity-40 transition-colors">
+                    Cadastrar
                 </button>
             </form>
         </div>
 
         <!-- Linkage Form -->
-        <div class="p-6 bg-neutral-900 rounded-xl border border-neutral-700/50 shadow-inner flex flex-col">
-            <h4 class="text-sm font-semibold text-emerald-400 uppercase tracking-widest mb-4">Vincular</h4>
-            <form [formGroup]="linkForm" (ngSubmit)="linkIndexer()" class="flex flex-col gap-3 flex-1">
+        <div class="p-3 bg-bb-panel border border-bb-border rounded-sm">
+            <h4 class="text-[10px] font-bold text-bb-success uppercase tracking-widest mb-2">Vincular</h4>
+            <form [formGroup]="linkForm" (ngSubmit)="linkIndexer()" class="flex flex-col gap-2">
                 <select formControlName="productId"
-                    class="w-full px-4 py-2 bg-neutral-800 border border-neutral-700 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-neutral-100 text-sm">
-                    <option value="">Selecione o Produto...</option>
+                    class="w-full px-2 py-1.5 bg-bb-bg border border-bb-border rounded-sm text-bb-text text-sm focus:border-bb-success focus:outline-none transition-colors">
+                    <option value="">Produto...</option>
                     <option *ngFor="let p of products" [value]="p.id">{{ p.name }}</option>
                 </select>
                 <select formControlName="indexerId"
-                    class="w-full px-4 py-2 bg-neutral-800 border border-neutral-700 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 text-neutral-100 text-sm">
-                    <option value="">Selecione o Indexador...</option>
+                    class="w-full px-2 py-1.5 bg-bb-bg border border-bb-border rounded-sm text-bb-text text-sm focus:border-bb-success focus:outline-none transition-colors">
+                    <option value="">Indexador...</option>
                     <option *ngFor="let i of indexers" [value]="i.id">{{ i.name }}</option>
                 </select>
-                <div class="flex-1"></div>
                 <button type="submit" [disabled]="linkForm.invalid"
-                    class="w-full py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold disabled:opacity-50 transition-colors shadow-lg active:scale-95">
+                    class="w-full py-1.5 bg-bb-success hover:opacity-80 text-black rounded-sm font-bold text-xs disabled:opacity-40 transition-colors">
                     Vincular
                 </button>
             </form>
         </div>
     </div>
 
-    <!-- Tables Row -->
-    <div>
-        <!-- Links Table -->
-        <div class="bg-neutral-900 rounded-xl border border-neutral-700/50 overflow-hidden flex flex-col">
-            <div class="px-5 py-3 border-b border-neutral-700/50 bg-neutral-800/50">
-                <h5 class="text-sm font-bold text-neutral-200">Vínculos (Produto + Indexador)</h5>
-            </div>
-            <div class="flex-1 overflow-y-auto">
-                <table class="w-full text-sm text-left text-neutral-400">
-                    <thead class="text-xs text-neutral-500 uppercase bg-neutral-800/20">
-                        <tr>
-                            <th scope="col" class="px-5 py-3">Produto</th>
-                            <th scope="col" class="px-5 py-3">Indexador</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr *ngFor="let group of groupedLinks"
-                            class="border-b border-neutral-800 hover:bg-neutral-800/50">
-                            <td class="px-5 py-3 align-top">
-                                <span
-                                    class="bg-blue-900/30 text-blue-400 border border-blue-800/50 px-2 py-1 rounded text-xs font-semibold">
-                                    {{ group.productName }}
-                                </span>
-                            </td>
-                            <td class="px-5 py-3">
-                                <div class="flex flex-wrap gap-2">
-                                    <span *ngFor="let name of group.indexerNames"
-                                        class="bg-indigo-900/30 text-indigo-400 border border-indigo-800/50 px-2 py-1 rounded text-xs font-semibold">
-                                        {{ name }}
-                                    </span>
-                                </div>
-                            </td>
-                        </tr>
-                        <tr *ngIf="groupedLinks.length === 0">
-                            <td colspan="2" class="px-5 py-4 text-center text-neutral-500">Nenhum vínculo cadastrado.
-                            </td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
+    <!-- Links Table -->
+    <div class="bg-bb-panel border border-bb-border rounded-sm overflow-hidden">
+        <div class="px-3 py-2 border-b border-bb-border bg-bb-surface">
+            <h5 class="text-[10px] font-bold text-bb-text-secondary uppercase tracking-widest">Vínculos Produto + Indexador</h5>
         </div>
+        <table class="w-full text-sm text-left">
+            <thead class="text-[10px] text-bb-text-muted uppercase tracking-wider bg-bb-bg">
+                <tr>
+                    <th class="px-3 py-2">Produto</th>
+                    <th class="px-3 py-2">Indexadores</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngFor="let group of groupedLinks" class="border-t border-bb-border hover:bg-bb-surface transition-colors">
+                    <td class="px-3 py-2 text-bb-accent font-medium">{{ group.productName }}</td>
+                    <td class="px-3 py-2">
+                        <div class="flex flex-wrap gap-1">
+                            <span *ngFor="let name of group.indexerNames"
+                                class="text-bb-cyan text-xs">{{ name }}<span class="text-bb-text-muted last:hidden">,</span></span>
+                        </div>
+                    </td>
+                </tr>
+                <tr *ngIf="groupedLinks.length === 0">
+                    <td colspan="2" class="px-3 py-4 text-center text-bb-text-muted text-xs">Nenhum vínculo cadastrado.</td>
+                </tr>
+            </tbody>
+        </table>
     </div>
 </div>

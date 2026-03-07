@@ -1,14 +1,10 @@
 import { Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { LayerConfigComponent } from './pages/layer-config/layer-config.component';
-import { LayerParamComponent } from './pages/layer-param/layer-param.component';
+import { RouterModule } from '@angular/router';
 
 @Component({
   selector: 'app-root',
-  imports: [CommonModule, LayerConfigComponent, LayerParamComponent],
+  imports: [RouterModule],
   templateUrl: './app.html',
-  styleUrl: './app.css'
+  styleUrl: './app.css',
 })
-export class App {
-  activeTab: 'config' | 'param' = 'param';
-}
+export class App {}

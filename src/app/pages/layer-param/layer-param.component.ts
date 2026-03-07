@@ -2,24 +2,23 @@ import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormArray, Validators, ReactiveFormsModule, AbstractControl, ValidationErrors, FormControl } from '@angular/forms';
 import { FormsModule } from '@angular/forms';
+import { Router, ActivatedRoute, RouterModule } from '@angular/router';
 import { Subscription } from 'rxjs';
 import { LayerService, LayerConfig, LayerFieldConfig, LayerProfile, LayerParameterization, LayerProduct, LayerIndexer } from '../../services/layer.service';
-import { LayerParamListComponent } from '../layer-param-list/layer-param-list.component';
 
 @Component({
     selector: 'app-layer-param',
-    imports: [CommonModule, ReactiveFormsModule, FormsModule, LayerParamListComponent],
+    imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterModule],
     templateUrl: './layer-param.component.html',
     styleUrl: './layer-param.component.css'
 })
 export class LayerParamComponent implements OnInit, OnDestroy {
 
-    activeSubTab: 'list' | 'param' = 'list';
-
     // Selection state
     selectionForm: FormGroup;
     config: LayerConfig | null = null;
     configSub: Subscription | undefined;
+    routeSub: Subscription | undefined;
     aggregatorFieldDef: LayerFieldConfig | null = null;
     expandedGroups: boolean[] = [];
 
@@ -37,7 +36,7 @@ export class LayerParamComponent implements OnInit, OnDestroy {
     products: LayerProduct[] = [];
     indexers: LayerIndexer[] = [];
 
-    constructor(private fb: FormBuilder, private layerService: LayerService) {
+    constructor(private fb: FormBuilder, private layerService: LayerService, private router: Router, private route: ActivatedRoute) {
         this.selectionForm = this.fb.group({
             product: [''],
             indexer: ['']
@@ -57,6 +56,16 @@ export class LayerParamComponent implements OnInit, OnDestroy {
 
     ngOnInit() {
         this.products = this.layerService.getProducts();
+
+        // Subscribe to route query params to pre-fill selection
+        this.routeSub = this.route.queryParams.subscribe(params => {
+            if (params['product'] && params['indexer']) {
+                this.selectionForm.patchValue({
+                    product: params['product'],
+                    indexer: params['indexer'],
+                });
+            }
+        });
 
         this.configSub = this.selectionForm.valueChanges.subscribe(val => {
             const { product, indexer } = val;
@@ -122,6 +131,9 @@ export class LayerParamComponent implements OnInit, OnDestroy {
     ngOnDestroy() {
         if (this.configSub) {
             this.configSub.unsubscribe();
+        }
+        if (this.routeSub) {
+            this.routeSub.unsubscribe();
         }
     }
 
@@ -367,22 +379,8 @@ export class LayerParamComponent implements OnInit, OnDestroy {
         this.refreshContextProfiles();
     }
 
-    // --- Sub-Navigation Actions ---
-    onEditParam(payload: { productId: string, indexerId: string }) {
-        this.activeSubTab = 'param';
-        // Delay patching to allow view to render so selectionForm exists in template? 
-        // Oh wait, selectionForm is always initialized.
-        setTimeout(() => {
-            this.selectionForm.patchValue({
-                product: payload.productId,
-                indexer: payload.indexerId
-            });
-        });
-    }
-
-    onCreateNew() {
-        this.activeSubTab = 'param';
-        this.selectionForm.reset();
-        this.clearGroups();
+    // --- Navigation ---
+    goBack() {
+        this.router.navigate(['/parametrizacoes']);
     }
 }

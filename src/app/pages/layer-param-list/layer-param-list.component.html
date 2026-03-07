@@ -1,98 +1,56 @@
-<div class="mb-8 flex items-center justify-between gap-3 flex-wrap">
-    <div>
-        <h3 class="text-2xl font-bold tracking-tight text-neutral-100">Layers Parametrizados</h3>
-        <p class="text-neutral-400 text-sm mt-1">Gerencie as parametrizações existentes ou crie novas regras.</p>
+<div class="p-4 space-y-3">
+    <!-- Page Header -->
+    <div class="flex items-center justify-between border-b border-bb-border pb-2">
+        <div>
+            <h1 class="text-sm font-bold text-bb-accent uppercase tracking-widest">Parametrizações</h1>
+            <p class="text-[10px] text-bb-text-muted mt-0.5">Gerencie parametrizações existentes ou crie novas.</p>
+        </div>
+        <div class="flex gap-2">
+            <button (click)="openBulkApplyModal()"
+                class="flex items-center gap-1.5 px-3 py-1.5 bg-bb-surface border border-bb-border text-bb-text-secondary text-xs font-medium rounded-sm hover:border-bb-accent hover:text-bb-accent transition-colors">
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                Bulk Apply
+            </button>
+            <button (click)="onCreate()"
+                class="flex items-center gap-1.5 px-3 py-1.5 bg-bb-accent text-black text-xs font-bold rounded-sm hover:bg-bb-accent-hover transition-colors">
+                <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                Nova
+            </button>
+        </div>
     </div>
-    <div class="flex gap-2 flex-wrap">
-        <button (click)="openBulkApplyModal()"
-            class="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-xl font-bold hover:from-purple-500 hover:to-pink-500 transition-all shadow-lg shadow-purple-500/25 active:scale-95">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path d="M5.5 13a3.5 3.5 0 01-.369-6.98 4 4 0 117.753-1.3A4.5 4.5 0 1113.5 13H11V9.413l1.293 1.293a1 1 0 001.414-1.414l-3-3a1 1 0 00-1.414 0l-3 3a1 1 0 001.414 1.414L9 9.414V13H5.5z" />
-            </svg>
-            Aplicar Perfil em Massa
-        </button>
-        <button (click)="onCreate()"
-            class="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl font-bold hover:from-blue-500 hover:to-indigo-500 transition-all shadow-lg shadow-blue-500/25 active:scale-95">
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                <path fill-rule="evenodd"
-                    d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
-                    clip-rule="evenodd" />
-            </svg>
-            Nova Parametrização
-        </button>
-    </div>
-</div>
 
-<div class="bg-neutral-900 rounded-xl border border-neutral-700/50 shadow-inner overflow-hidden">
-    <div class="overflow-x-auto">
-        <table class="w-full text-sm text-left text-neutral-400">
-            <thead class="text-xs text-neutral-500 uppercase bg-neutral-800/50 border-b border-neutral-700/50">
+    <!-- Table -->
+    <div class="bg-bb-panel border border-bb-border rounded-sm overflow-hidden">
+        <table class="w-full text-left">
+            <thead class="text-[10px] text-bb-text-muted uppercase tracking-wider bg-bb-surface border-b border-bb-border">
                 <tr>
-                    <th scope="col" class="px-6 py-4">Produto</th>
-                    <th scope="col" class="px-6 py-4">Indexador</th>
-                    <th scope="col" class="px-6 py-4">Perfil Ativo</th>
-                    <th scope="col" class="px-6 py-4 text-center">Blocos</th>
-                    <th scope="col" class="px-6 py-4 text-right">Ação</th>
+                    <th class="px-3 py-2">Produto</th>
+                    <th class="px-3 py-2">Indexador</th>
+                    <th class="px-3 py-2">Perfil Ativo</th>
+                    <th class="px-3 py-2 text-center">Blocos</th>
+                    <th class="px-3 py-2 text-right">Ação</th>
                 </tr>
             </thead>
-            <tbody>
+            <tbody class="text-sm">
                 <tr *ngFor="let param of parameterizations"
-                    class="border-b border-neutral-800 hover:bg-neutral-800/30 transition-colors group">
-                    <td class="px-6 py-4">
-                        <span
-                            class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-900/20 text-blue-400 border border-blue-800/30 font-semibold">
-                            {{ getProductName(param.product) }}
-                        </span>
+                    class="border-t border-bb-border hover:bg-bb-surface/50 transition-colors group">
+                    <td class="px-3 py-2 text-bb-accent font-medium">{{ getProductName(param.product) }}</td>
+                    <td class="px-3 py-2 text-bb-cyan">{{ getIndexerName(param.indexer) }}</td>
+                    <td class="px-3 py-2">
+                        <span *ngIf="param.activeProfileId" class="text-bb-success text-xs">{{ getActiveProfileName(param) }}</span>
+                        <span *ngIf="!param.activeProfileId" class="text-bb-text-muted text-xs">—</span>
                     </td>
-                    <td class="px-6 py-4">
-                        <span
-                            class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-900/20 text-indigo-400 border border-indigo-800/30 font-semibold">
-                            {{ getIndexerName(param.indexer) }}
-                        </span>
-                    </td>
-                    <td class="px-6 py-4">
-                        <span *ngIf="param.activeProfileId"
-                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-900/30 text-emerald-400 border border-emerald-800/30 text-xs font-semibold">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 20 20"
-                                fill="currentColor">
-                                <path fill-rule="evenodd"
-                                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                                    clip-rule="evenodd" />
-                            </svg>
-                            {{ getActiveProfileName(param) }}
-                        </span>
-                        <span *ngIf="!param.activeProfileId" class="text-neutral-600 text-xs italic">Sem perfil</span>
-                    </td>
-                    <td class="px-6 py-4 text-center font-mono">
-                        <span class="bg-neutral-800 text-neutral-300 px-3 py-1 rounded-lg border border-neutral-700">
-                            {{ param.blocks.length }} bloco(s)
-                        </span>
-                    </td>
-                    <td class="px-6 py-4 text-right">
+                    <td class="px-3 py-2 text-center font-mono text-bb-text-secondary text-xs">{{ param.blocks.length }}</td>
+                    <td class="px-3 py-2 text-right">
                         <button (click)="onEdit(param)"
-                            class="text-blue-400 hover:text-blue-300 font-semibold transition-colors flex items-center justify-end gap-1 w-full opacity-50 group-hover:opacity-100">
-                            <span>Editar</span>
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20"
-                                fill="currentColor">
-                                <path fill-rule="evenodd"
-                                    d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
-                                    clip-rule="evenodd" />
-                            </svg>
+                            class="text-bb-text-muted hover:text-bb-accent text-xs font-medium transition-colors opacity-60 group-hover:opacity-100">
+                            Editar →
                         </button>
                     </td>
                 </tr>
-
                 <tr *ngIf="parameterizations.length === 0">
-                    <td colspan="5" class="px-6 py-12 text-center">
-                        <div class="flex flex-col items-center justify-center text-neutral-500 space-y-3">
-                            <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-neutral-600" fill="none"
-                                viewBox="0 0 24 24" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
-                                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-                            </svg>
-                            <span class="text-lg font-medium">Nenhuma parametrização encontrada.</span>
-                            <p class="text-sm">Clique em "Nova Parametrização" para começar.</p>
-                        </div>
+                    <td colspan="5" class="px-3 py-8 text-center text-bb-text-muted text-xs">
+                        Nenhuma parametrização encontrada.
                     </td>
                 </tr>
             </tbody>
@@ -101,91 +59,68 @@
 </div>
 
 <!-- BULK APPLY MODAL -->
-<div *ngIf="showBulkApplyModal" class="fixed inset-0 bg-black/60 flex items-center justify-center p-4 z-50">
-    <div class="bg-neutral-800 rounded-2xl shadow-2xl border border-neutral-700/50 max-w-lg w-full max-h-[90vh] overflow-y-auto">
+<div *ngIf="showBulkApplyModal" class="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+    <div class="bg-bb-panel border border-bb-border rounded-sm max-w-md w-full max-h-[90vh] overflow-y-auto">
         <!-- Modal Header -->
-        <div class="bg-gradient-to-r from-purple-700 to-pink-800 px-8 py-6 sticky top-0">
-            <div class="flex items-center justify-between">
-                <h3 class="text-2xl font-extrabold text-white">Aplicar Perfil em Massa</h3>
-                <button (click)="closeBulkApplyModal()" class="text-white/70 hover:text-white transition-colors">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                    </svg>
-                </button>
-            </div>
-            <p class="text-purple-100/80 text-sm mt-1">Aplique um perfil a múltiplos indexadores de um produto.</p>
+        <div class="px-4 py-3 border-b border-bb-border flex items-center justify-between bg-bb-surface">
+            <h3 class="text-sm font-bold text-bb-accent uppercase tracking-widest">Aplicar Perfil em Massa</h3>
+            <button (click)="closeBulkApplyModal()" class="text-bb-text-muted hover:text-bb-text transition-colors">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
         </div>
 
         <!-- Modal Body -->
-        <div class="p-8 space-y-6">
-            <!-- Product Selection -->
-            <div class="space-y-2">
-                <label class="block text-sm font-bold text-neutral-300">Produto <span class="text-red-400">*</span></label>
+        <div class="p-4 space-y-3">
+            <div class="space-y-1">
+                <label class="block text-[10px] font-bold text-bb-text-muted uppercase tracking-widest">Produto <span class="text-bb-error">*</span></label>
                 <select [(ngModel)]="bulkApplySelectedProduct"
-                    class="w-full px-4 py-2.5 bg-neutral-900 border border-neutral-700 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-neutral-100 transition-all cursor-pointer">
-                    <option value="">Selecione um Produto</option>
+                    class="w-full px-2 py-1.5 bg-bb-bg border border-bb-border rounded-sm text-bb-text text-sm focus:border-bb-accent focus:outline-none transition-colors">
+                    <option value="">Selecione...</option>
                     <option *ngFor="let p of products" [value]="p.id">{{ p.name }}</option>
                 </select>
             </div>
 
-            <!-- Profile Selection -->
-            <div class="space-y-2" *ngIf="bulkApplySelectedProduct">
-                <label class="block text-sm font-bold text-neutral-300">Perfil <span class="text-red-400">*</span></label>
+            <div class="space-y-1" *ngIf="bulkApplySelectedProduct">
+                <label class="block text-[10px] font-bold text-bb-text-muted uppercase tracking-widest">Perfil <span class="text-bb-error">*</span></label>
                 <select [(ngModel)]="bulkApplySelectedProfile"
-                    class="w-full px-4 py-2.5 bg-neutral-900 border border-neutral-700 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-purple-500 text-neutral-100 transition-all cursor-pointer">
-                    <option value="">Selecione um Perfil</option>
-                    <option *ngFor="let name of FIXED_PROFILES" [value]="name">
-                        {{ name }}
-                    </option>
+                    class="w-full px-2 py-1.5 bg-bb-bg border border-bb-border rounded-sm text-bb-text text-sm focus:border-bb-accent focus:outline-none transition-colors">
+                    <option value="">Selecione...</option>
+                    <option *ngFor="let name of FIXED_PROFILES" [value]="name">{{ name }}</option>
                 </select>
             </div>
 
-            <!-- Indexer Selection -->
-            <div class="space-y-3" *ngIf="bulkApplySelectedProduct && getIndexersForBulkApply(bulkApplySelectedProduct).length > 0">
+            <div class="space-y-2" *ngIf="bulkApplySelectedProduct && getIndexersForBulkApply(bulkApplySelectedProduct).length > 0">
                 <div class="flex items-center justify-between">
-                    <label class="block text-sm font-bold text-neutral-300">Indexadores <span class="text-red-400">*</span></label>
-                    <div class="flex gap-2">
-                        <button (click)="selectAllIndexers()" 
-                            class="text-xs px-2 py-1 bg-purple-600/20 text-purple-300 hover:bg-purple-600/40 rounded border border-purple-500/30 transition-all">
-                            Todos
-                        </button>
-                        <button (click)="deselectAllIndexers()" 
-                            class="text-xs px-2 py-1 bg-red-600/20 text-red-300 hover:bg-red-600/40 rounded border border-red-500/30 transition-all">
-                            Nenhum
-                        </button>
+                    <label class="block text-[10px] font-bold text-bb-text-muted uppercase tracking-widest">Indexadores <span class="text-bb-error">*</span></label>
+                    <div class="flex gap-1">
+                        <button (click)="selectAllIndexers()" class="text-[10px] px-1.5 py-0.5 text-bb-accent hover:bg-bb-accent/10 rounded-sm border border-bb-accent/30 transition-colors">Todos</button>
+                        <button (click)="deselectAllIndexers()" class="text-[10px] px-1.5 py-0.5 text-bb-error hover:bg-bb-error/10 rounded-sm border border-bb-error/30 transition-colors">Nenhum</button>
                     </div>
                 </div>
-                <div class="space-y-2 bg-neutral-900 rounded-lg p-4 border border-neutral-700/50 max-h-48 overflow-y-auto">
+                <div class="space-y-1 bg-bb-bg rounded-sm p-2 border border-bb-border max-h-40 overflow-y-auto">
                     <div *ngFor="let indexer of getIndexersForBulkApply(bulkApplySelectedProduct)" class="flex items-center">
-                        <input 
-                            type="checkbox" 
-                            [checked]="bulkApplySelectedIndexers.has(indexer.id)"
-                            (change)="toggleIndexerSelection(indexer.id)"
-                            [id]="'indexer-' + indexer.id"
-                            class="w-4 h-4 rounded border-neutral-600 bg-neutral-800 text-purple-600 focus:ring-purple-500 cursor-pointer">
-                        <label [for]="'indexer-' + indexer.id" class="ml-3 text-sm text-neutral-300 cursor-pointer flex-1">
-                            {{ indexer.name }}
-                        </label>
+                        <input type="checkbox" [checked]="bulkApplySelectedIndexers.has(indexer.id)"
+                            (change)="toggleIndexerSelection(indexer.id)" [id]="'indexer-' + indexer.id"
+                            class="w-3 h-3 rounded-sm border-bb-border bg-bb-bg text-bb-accent focus:ring-bb-accent cursor-pointer">
+                        <label [for]="'indexer-' + indexer.id" class="ml-2 text-xs text-bb-text cursor-pointer">{{ indexer.name }}</label>
                     </div>
                 </div>
             </div>
 
-            <!-- Message -->
-            <div *ngIf="bulkApplyMessage" 
-                [ngClass]="{'bg-emerald-900/30 border-emerald-800/30 text-emerald-400': bulkApplySuccess, 'bg-red-900/30 border-red-800/30 text-red-400': !bulkApplySuccess}"
-                class="p-4 rounded-lg border text-sm font-medium">
+            <div *ngIf="bulkApplyMessage"
+                [class]="bulkApplySuccess ? 'bg-bb-success/10 border-bb-success/30 text-bb-success' : 'bg-bb-error/10 border-bb-error/30 text-bb-error'"
+                class="p-2 rounded-sm border text-xs">
                 {{ bulkApplyMessage }}
             </div>
 
-            <!-- Actions -->
-            <div class="flex gap-3 pt-4 border-t border-neutral-700/50">
+            <div class="flex gap-2 pt-2 border-t border-bb-border">
                 <button (click)="closeBulkApplyModal()"
-                    class="flex-1 px-4 py-2.5 bg-neutral-700 text-neutral-200 hover:bg-neutral-600 rounded-lg transition-all font-semibold">
+                    class="flex-1 px-3 py-1.5 bg-bb-surface border border-bb-border text-bb-text-secondary text-xs rounded-sm hover:bg-bb-bg transition-colors">
                     Cancelar
                 </button>
                 <button (click)="applyProfileBulk()"
-                    class="flex-1 px-4 py-2.5 bg-gradient-to-r from-purple-600 to-pink-600 text-white hover:from-purple-500 hover:to-pink-500 rounded-lg transition-all font-semibold shadow-lg active:scale-95">
-                    Aplicar Perfil
+                    class="flex-1 px-3 py-1.5 bg-bb-accent text-black text-xs font-bold rounded-sm hover:bg-bb-accent-hover transition-colors">
+                    Aplicar
                 </button>
             </div>
         </div>

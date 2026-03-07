@@ -1,3 +1,44 @@
 /* You can add global styles to this file, and also import other style files */
 
 @import 'tailwindcss';
+
+@theme {
+  --color-bb-bg: #0a0a0a;
+  --color-bb-panel: #111111;
+  --color-bb-surface: #1a1a1a;
+  --color-bb-border: #2a2a2a;
+  --color-bb-border-strong: #333333;
+  --color-bb-text: #e0e0e0;
+  --color-bb-text-secondary: #888888;
+  --color-bb-text-muted: #555555;
+  --color-bb-accent: #ff8c00;
+  --color-bb-accent-hover: #ffa333;
+  --color-bb-cyan: #00b4d8;
+  --color-bb-success: #22c55e;
+  --color-bb-error: #ef4444;
+  --color-bb-warning: #eab308;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #333 #111;
+}
+
+body {
+  font-family: 'Consolas', 'SF Mono', 'Fira Code', 'Roboto Mono', monospace;
+  background-color: #0a0a0a;
+  color: #e0e0e0;
+  font-size: 13px;
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+
+input, select, textarea, button {
+  font-family: inherit;
+  font-size: inherit;
+}
+
+select option {
+  background: #111;
+  color: #e0e0e0;
+}
