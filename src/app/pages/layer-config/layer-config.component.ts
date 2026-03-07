@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormArray, Validators, ReactiveFormsModule } from '@angular/forms';
+import { LayerService, LayerConfig } from '../../services/layer.service';
 
 @Component({
     selector: 'app-layer-config',
@@ -13,33 +14,29 @@ export class LayerConfigComponent {
 
     // Mock data for dropdowns
     products = [
-        { id: 1, name: 'Produto Alpha' },
-        { id: 2, name: 'Produto Beta' },
-        { id: 3, name: 'Produto Gamma' }
+        { id: '1', name: 'NDF Commodity' },
+        { id: '2', name: 'NDF Moedas' },
+        { id: '3', name: 'SPOT' }
     ];
 
     indexers = [
-        { id: 1, name: 'Indexer X' },
-        { id: 2, name: 'Indexer Y' },
-        { id: 3, name: 'Indexer Z' }
+        { id: '1', name: 'USDBRL' },
+        { id: '2', name: 'USDCOP' },
+        { id: '3', name: 'SOJA' },
+        { id: '4', name: 'OURO' }
     ];
 
-    constructor(private fb: FormBuilder) {
+    constructor(private fb: FormBuilder, private layerService: LayerService) {
         this.layerForm = this.fb.group({
             product: ['', Validators.required],
             indexer: ['', Validators.required],
-            endpoint: ['', [Validators.required, Validators.pattern('https?://.+')]],
-            aggregator: ['', Validators.required],
+            endpoint: ['', Validators.required],
+            aggregator: [''],
             fields: this.fb.array([
                 this.createField('min', '', true),
                 this.createField('max', '', true)
             ])
         });
-
-        // Automatically set default aggregator if only min/max exist
-        if (this.fields.length > 0) {
-            this.layerForm.patchValue({ aggregator: this.fields.at(0).get('name')?.value });
-        }
     }
 
     get fields() {
@@ -73,7 +70,12 @@ export class LayerConfigComponent {
 
     submit() {
         if (this.layerForm.valid) {
-            console.log('Form payload:', this.layerForm.getRawValue());
+            const rawValue = this.layerForm.getRawValue();
+            console.log('Form payload:', rawValue);
+
+            // Save to shared service so Module 2 can read it
+            this.layerService.saveConfig(rawValue as LayerConfig);
+
             this.showSuccess = true;
             setTimeout(() => this.showSuccess = false, 3000);
         } else {

@@ -1,1 +1,23 @@
-<app-layer-config></app-layer-config>
+<div class="h-screen flex flex-col bg-neutral-900">
+    <!-- Top Navigation Tabs -->
+    <div class="bg-neutral-900 border-b border-neutral-700 p-4 shrink-0 flex items-center justify-center gap-4">
+        <button (click)="activeTab = 'config'" [class.bg-blue-600]="activeTab === 'config'"
+            [class.text-white]="activeTab === 'config'" [class.bg-neutral-800]="activeTab !== 'config'"
+            [class.text-neutral-400]="activeTab !== 'config'"
+            class="px-6 py-2 rounded-lg font-bold transition-all hover:bg-neutral-700">
+            Módulo 1: Configuração (Admin)
+        </button>
+        <button (click)="activeTab = 'param'" [class.bg-emerald-600]="activeTab === 'param'"
+            [class.text-white]="activeTab === 'param'" [class.bg-neutral-800]="activeTab !== 'param'"
+            [class.text-neutral-400]="activeTab !== 'param'"
+            class="px-6 py-2 rounded-lg font-bold transition-all hover:bg-neutral-700">
+            Módulo 2: Parametrização (Usuário)
+        </button>
+    </div>
+
+    <!-- Content Area -->
+    <div class="flex-1 overflow-auto">
+        <app-layer-config *ngIf="activeTab === 'config'"></app-layer-config>
+        <app-layer-param *ngIf="activeTab === 'param'"></app-layer-param>
+    </div>
+</div>

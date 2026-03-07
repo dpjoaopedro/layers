@@ -72,13 +72,12 @@
                     <label
                         class="block text-sm font-medium text-neutral-300 transition-colors group-hover:text-blue-400">Endpoint
                         API <span class="text-red-400">*</span></label>
-                    <input type="url" formControlName="endpoint" placeholder="https://api.exemplo.com/v1/layers"
+                    <input type="text" formControlName="endpoint"
+                        placeholder="ex: /api/v1/layer/config ou nome da chave livre"
                         class="w-full px-4 py-2.5 bg-neutral-900 border border-neutral-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-neutral-100 placeholder-neutral-500 transition-all shadow-inner">
                     <div *ngIf="layerForm.get('endpoint')?.invalid && layerForm.get('endpoint')?.touched"
                         class="text-red-400 text-xs mt-1 font-medium">
                         <span *ngIf="layerForm.get('endpoint')?.errors?.['required']">Endpoint é obrigatório.</span>
-                        <span *ngIf="layerForm.get('endpoint')?.errors?.['pattern']">Insira uma URL válida (Ex:
-                            https://api.com).</span>
                     </div>
                 </div>
 
@@ -157,14 +156,15 @@
                 <div class="space-y-2 pt-6 border-t border-neutral-700/50 group">
                     <label
                         class="block text-sm font-medium text-neutral-300 transition-colors group-hover:text-blue-400">Campo
-                        Agregador <span class="text-red-400">*</span></label>
+                        Agregador <span class="text-neutral-500 text-xs">(Opcional)</span></label>
                     <div class="relative">
                         <select formControlName="aggregator"
                             class="w-full pl-4 pr-10 py-2.5 bg-neutral-900 border border-neutral-700 rounded-xl focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-neutral-100 transition-all appearance-none cursor-pointer shadow-inner">
-                            <option value="">Selecione o campo principal</option>
+                            <option value="">Não agrupar (Sem Agregador)</option>
                             <ng-container *ngFor="let field of fields.controls">
-                                <!-- Use field name as value, and label as display text (if filled), otherwise fallback to name -->
-                                <option *ngIf="field.get('name')?.value" [value]="field.get('name')?.value">
+                                <option
+                                    *ngIf="field.get('name')?.value && field.get('name')?.value !== 'min' && field.get('name')?.value !== 'max'"
+                                    [value]="field.get('name')?.value">
                                     {{ field.get('label')?.value || field.get('name')?.value }} ({{
                                     field.get('name')?.value }})
                                 </option>
@@ -181,9 +181,7 @@
                         </div>
                     </div>
                     <p class="text-xs text-neutral-500 mt-1 font-medium italic">Selecione qual parâmetro será utilizado
-                        para agregar os dados deste layer.</p>
-                    <div *ngIf="layerForm.get('aggregator')?.invalid && layerForm.get('aggregator')?.touched"
-                        class="text-red-400 text-xs mt-1 font-medium animate-pulse">Campo agregador é obrigatório</div>
+                        para agrupar os dados da parametrização em tela.</p>
                 </div>
 
                 <!-- Generic Form Error or Success Messages -->
