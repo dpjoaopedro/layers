@@ -33,6 +33,9 @@ export class LayerParamComponent implements OnInit, OnDestroy {
     contextProfiles: LayerProfile[] = [];
     readonly FIXED_PROFILES: string[];
 
+    // Profile view modal
+    viewingProfile: LayerProfile | null = null;
+
     products: LayerProduct[] = [];
     indexers: LayerIndexer[] = [];
 
@@ -229,6 +232,21 @@ export class LayerParamComponent implements OnInit, OnDestroy {
         if (this.hasActiveParameterization) this.paramForm.markAsDirty();
     }
 
+    copyRangesToAllGroups(sourceGroupIndex: number) {
+        const sourceRanges = this.getRanges(sourceGroupIndex).getRawValue();
+        for (let g = 0; g < this.groups.length; g++) {
+            if (g === sourceGroupIndex) continue;
+            const targetRanges = this.getRanges(g);
+            while (targetRanges.length > 0) targetRanges.removeAt(0);
+            sourceRanges.forEach((rangeValue: any) => {
+                const rangeGrp = this.createRangeGroup();
+                rangeGrp.patchValue(rangeValue);
+                targetRanges.push(rangeGrp);
+            });
+        }
+        if (this.hasActiveParameterization) this.paramForm.markAsDirty();
+    }
+
     // Custom validator to check for min/max overlapping within a group's ranges
     overlapValidator(control: AbstractControl): ValidationErrors | null {
         const rangesArr = control as FormArray;
@@ -377,6 +395,16 @@ export class LayerParamComponent implements OnInit, OnDestroy {
         this.layerService.activateProfile(profile.id);
         this.submit(profile.id);
         this.refreshContextProfiles();
+    }
+
+    viewProfile(profile: LayerProfile) {
+        if (profile.blocks && profile.blocks.length > 0) {
+            this.viewingProfile = profile;
+        }
+    }
+
+    closeViewProfile() {
+        this.viewingProfile = null;
     }
 
     // --- Navigation ---

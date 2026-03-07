@@ -2,7 +2,7 @@ import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { LayerService, LayerParameterization, LayerProduct, LayerIndexer, LayerProfile } from '../../services/layer.service';
+import { LayerService, LayerParameterization, LayerProduct, LayerIndexer, LayerProfile, LayerConfig } from '../../services/layer.service';
 
 @Component({
   selector: 'app-layer-param-list',
@@ -51,6 +51,13 @@ export class LayerParamListComponent implements OnInit {
   getActiveProfileName(param: LayerParameterization): string {
     if (!param.activeProfileId) return '—';
     return this.profiles.find(p => p.id === param.activeProfileId)?.name || '—';
+  }
+
+  getAggregatorLabel(productId: string): string {
+    const config = this.layerService.getConfig(productId);
+    if (!config || !config.aggregator) return '';
+    const fieldDef = config.fields.find(f => f.name === config.aggregator);
+    return fieldDef?.label || config.aggregator;
   }
 
   onEdit(param: LayerParameterization) {

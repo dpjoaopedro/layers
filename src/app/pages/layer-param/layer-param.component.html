@@ -84,6 +84,10 @@
                                 <div class="flex items-center gap-2" (click)="$event.stopPropagation()">
                                     <input type="text" formControlName="aggregatorValue" placeholder="Valor do bloco"
                                         class="w-48 px-2 py-1 bg-bb-bg border border-bb-border rounded-sm text-bb-text placeholder-bb-text-muted text-sm focus:border-bb-accent focus:outline-none transition-colors">
+                                    <button *ngIf="groups.length > 1" type="button" (click)="copyRangesToAllGroups(g)"
+                                        class="p-1 text-bb-text-muted hover:text-bb-cyan transition-colors" title="Copiar faixas para todos os blocos">
+                                        <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                                    </button>
                                     <button type="button" (click)="removeGroup(g)"
                                         class="p-1 text-bb-text-muted hover:text-bb-error transition-colors" title="Excluir bloco">
                                         <svg class="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
@@ -166,6 +170,8 @@
                         <div class="flex flex-wrap gap-2">
                             <div *ngFor="let profile of contextProfiles"
                                 class="flex items-center gap-2 px-2 py-1.5 rounded-sm border transition-colors text-xs"
+                                [class.cursor-pointer]="profile.blocks.length > 0"
+                                (click)="viewProfile(profile)"
                                 [ngClass]="profile.isActive
                                     ? 'bg-bb-accent/10 border-bb-accent/40 text-bb-accent'
                                     : (profile.blocks.length === 0
@@ -174,16 +180,16 @@
                                 <span class="font-medium">{{ profile.name }}</span>
                                 <span *ngIf="profile.isActive" class="text-[9px] font-bold uppercase">&#10003;</span>
 
-                                <button *ngIf="profile.blocks.length === 0" type="button" (click)="createProfile(profile)"
+                                <button *ngIf="profile.blocks.length === 0" type="button" (click)="createProfile(profile); $event.stopPropagation()"
                                     [disabled]="paramForm.dirty"
                                     class="px-1.5 py-0.5 rounded-sm text-[10px] font-bold bg-bb-cyan text-black hover:opacity-80 disabled:opacity-30 transition-colors">
                                     Criar
                                 </button>
-                                <button *ngIf="profile.blocks.length > 0 && profile.isActive && paramForm.dirty" type="button" (click)="saveActiveProfile(profile)"
+                                <button *ngIf="profile.blocks.length > 0 && profile.isActive && paramForm.dirty" type="button" (click)="saveActiveProfile(profile); $event.stopPropagation()"
                                     class="px-1.5 py-0.5 rounded-sm text-[10px] font-bold bg-bb-success text-black hover:opacity-80 transition-colors">
                                     Salvar
                                 </button>
-                                <button *ngIf="profile.blocks.length > 0 && !(profile.isActive && paramForm.dirty)" type="button" (click)="applyProfile(profile)"
+                                <button *ngIf="profile.blocks.length > 0 && !(profile.isActive && paramForm.dirty)" type="button" (click)="applyProfile(profile); $event.stopPropagation()"
                                     [disabled]="profile.isActive || paramForm.dirty"
                                     class="px-1.5 py-0.5 rounded-sm text-[10px] font-bold transition-colors disabled:opacity-30"
                                     [ngClass]="profile.isActive ? 'bg-bb-accent/20 text-bb-accent' : 'bg-bb-accent text-black hover:bg-bb-accent-hover'">
@@ -211,6 +217,62 @@
                 </div>
 
             </form>
+        </div>
+    </div>
+</div>
+
+<!-- PROFILE VIEW MODAL -->
+<div *ngIf="viewingProfile" class="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50" (click)="closeViewProfile()">
+    <div class="bg-bb-panel border border-bb-border rounded-sm max-w-2xl w-full max-h-[85vh] overflow-y-auto" (click)="$event.stopPropagation()">
+        <!-- Header -->
+        <div class="px-4 py-3 border-b border-bb-border flex items-center justify-between bg-bb-surface">
+            <div>
+                <h3 class="text-sm font-bold text-bb-accent uppercase tracking-widest">{{ viewingProfile.name }}</h3>
+                <p class="text-[10px] text-bb-text-muted mt-0.5">{{ viewingProfile.blocks.length }} bloco(s)</p>
+            </div>
+            <button (click)="closeViewProfile()" class="text-bb-text-muted hover:text-bb-text transition-colors">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <!-- Body -->
+        <div class="p-4 space-y-3">
+            <div *ngFor="let block of viewingProfile.blocks; let b=index" class="border border-bb-border rounded-sm overflow-hidden">
+                <div class="px-3 py-2 bg-bb-surface flex items-center gap-2 border-b border-bb-border">
+                    <span class="text-[10px] font-bold text-bb-text-secondary uppercase tracking-wider">Bloco {{ b + 1 }}</span>
+                    <ng-container *ngIf="config?.aggregator">
+                        <span class="text-[10px] text-bb-text-muted">{{ aggregatorFieldDef?.label || config?.aggregator }}:</span>
+                        <span class="text-xs text-bb-cyan font-mono">{{ block.aggregatorValue || '—' }}</span>
+                    </ng-container>
+                    <span class="ml-auto text-[10px] text-bb-text-muted">{{ block.ranges.length }} faixa(s)</span>
+                </div>
+                <div class="p-3 bg-bb-bg overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead>
+                            <tr class="text-[10px] text-bb-text-muted uppercase tracking-wider border-b border-bb-border">
+                                <th class="pb-1.5 pr-4 font-bold">#</th>
+                                <ng-container *ngFor="let field of config?.fields">
+                                    <th *ngIf="!config?.aggregator || field.name !== config?.aggregator" class="pb-1.5 pr-4 font-bold whitespace-nowrap">
+                                        {{ field.label || field.name }}
+                                    </th>
+                                </ng-container>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr *ngFor="let range of block.ranges; let r=index" class="border-t border-bb-border/50">
+                                <td class="py-1.5 pr-4 text-bb-text-muted font-mono">{{ r + 1 }}</td>
+                                <ng-container *ngFor="let field of config?.fields">
+                                    <td *ngIf="!config?.aggregator || field.name !== config?.aggregator" class="py-1.5 pr-4 font-mono text-bb-text">
+                                        {{ (range[field.name] !== undefined && range[field.name] !== '') ? range[field.name] : '—' }}
+                                    </td>
+                                </ng-container>
+                            </tr>
+                            <tr *ngIf="!block.ranges || block.ranges.length === 0">
+                                <td colspan="99" class="py-3 text-center text-bb-text-muted text-[10px]">Nenhuma faixa definida.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     </div>
 </div>

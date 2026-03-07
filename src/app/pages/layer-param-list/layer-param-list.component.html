@@ -40,7 +40,16 @@
                         <span *ngIf="param.activeProfileId" class="text-bb-success text-xs">{{ getActiveProfileName(param) }}</span>
                         <span *ngIf="!param.activeProfileId" class="text-bb-text-muted text-xs">—</span>
                     </td>
-                    <td class="px-3 py-2 text-center font-mono text-bb-text-secondary text-xs">{{ param.blocks.length }}</td>
+                    <td class="px-3 py-2 text-center text-xs">
+                        <ng-container *ngIf="getAggregatorLabel(param.product) as aggLabel; else justCount">
+                            <span class="text-bb-cyan text-[10px] font-medium">{{ aggLabel }}</span>
+                            <span class="text-bb-text-muted mx-0.5">·</span>
+                            <span class="font-mono text-bb-text-secondary">{{ param.blocks.length }}</span>
+                        </ng-container>
+                        <ng-template #justCount>
+                            <span class="font-mono text-bb-text-secondary">{{ param.blocks.length }}</span>
+                        </ng-template>
+                    </td>
                     <td class="px-3 py-2 text-right">
                         <button (click)="onEdit(param)"
                             class="text-bb-text-muted hover:text-bb-accent text-xs font-medium transition-colors opacity-60 group-hover:opacity-100">
