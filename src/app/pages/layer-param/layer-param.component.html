@@ -1,6 +1,69 @@
 <div class="min-h-screen bg-neutral-900 flex items-center justify-center p-6 font-sans antialiased text-gray-100">
     <div class="w-full max-w-6xl space-y-6">
 
+        <!-- Profiles List -->
+        <div class="bg-neutral-800 rounded-2xl shadow-xl border border-neutral-700/50 p-6">
+            <div class="flex flex-col md:flex-row gap-4 justify-between items-start md:items-center mb-6">
+                <div>
+                    <h3 class="text-xl font-bold tracking-tight text-emerald-400">Layers Parametrizados</h3>
+                    <p class="text-sm text-neutral-400 font-medium">Contextos ativos e seus perfis (presets) salvos.</p>
+                </div>
+                <div class="w-full md:w-72">
+                    <input type="text" [formControl]="profileFilterControl" placeholder="Filtrar por nome de ativo..."
+                        class="w-full px-4 py-2 bg-neutral-900 border border-neutral-700 rounded-xl focus:ring-2 focus:ring-emerald-500 text-neutral-100 placeholder-neutral-500 transition-all shadow-inner text-sm">
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+                <div *ngFor="let layer of filteredLayers"
+                    class="bg-neutral-900 border border-neutral-700/60 rounded-xl shadow-inner relative flex flex-col hover:border-emerald-500/30 transition-all overflow-hidden">
+
+                    <!-- Context Header -->
+                    <div class="p-4 border-b border-neutral-800 flex items-center justify-between bg-neutral-800/20">
+                        <div class="flex items-center gap-2 text-sm font-bold text-neutral-200">
+                            <span
+                                class="bg-indigo-500/20 text-indigo-300 px-2.5 py-1 rounded-md border border-indigo-500/30">{{
+                                getProductName(layer.product) }}</span>
+                            <span class="text-neutral-500">+</span>
+                            <span class="bg-sky-500/20 text-sky-300 px-2.5 py-1 rounded-md border border-sky-500/30">{{
+                                getIndexerName(layer.indexer) }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Profiles List within this layer -->
+                    <div class="p-4 flex-1 flex flex-col space-y-3">
+                        <div *ngIf="layer.profiles.length === 0"
+                            class="text-xs text-neutral-500 italic text-center py-2">
+                            Nenhum perfil salvo para este ativo.
+                        </div>
+
+                        <div *ngFor="let profile of layer.profiles"
+                            class="flex items-center justify-between bg-neutral-800/50 rounded-lg p-2.5 border border-neutral-700/50 hover:border-emerald-500/30 transition-colors group">
+
+                            <div class="flex flex-col">
+                                <span
+                                    class="text-sm font-medium text-neutral-300 group-hover:text-emerald-300 transition-colors">{{
+                                    profile.name }}</span>
+                                <span *ngIf="layer.activeProfileId === profile.id"
+                                    class="text-[10px] font-bold text-emerald-500 uppercase mt-0.5">Preset Ativo</span>
+                            </div>
+
+                            <button type="button" (click)="applyProfile(profile)"
+                                [disabled]="layer.activeProfileId === profile.id"
+                                class="text-xs font-bold px-3 py-1.5 bg-emerald-600/10 text-emerald-400 rounded-md hover:bg-emerald-600/30 hidden sm:block disabled:opacity-30 disabled:hidden transition-colors">
+                                Carregar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div *ngIf="filteredLayers.length === 0"
+                    class="col-span-1 md:col-span-2 xl:col-span-3 text-center py-8 text-neutral-500 text-sm border-2 border-dashed border-neutral-700/50 rounded-xl">
+                    Nenhuma parametrização ativa encontrada. Use os módulos abaixo para parametrizar e salvar presets.
+                </div>
+            </div>
+        </div>
+
         <!-- STEP 1: Selection Form -->
         <div
             class="bg-neutral-800 rounded-2xl shadow-xl border border-neutral-700/50 p-6 flex flex-col md:flex-row gap-6 items-center">
@@ -42,8 +105,10 @@
                     d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
             <h3 class="text-xl font-bold mb-2">Configuração não encontrada</h3>
-            <p class="text-sm opacity-80">Você selecionou um Produto e Indexador, mas os campos deste Layer ainda não
-                foram cadastrados no <strong>Módulo 1</strong>. Volte lá, crie a configuração salva, e retorne aqui para
+            <p class="text-sm opacity-80">Você selecionou um Produto e Indexador, mas os campos deste Layer
+                ainda não
+                foram cadastrados no <strong>Módulo 1</strong>. Volte lá, crie a configuração salva, e retorne
+                aqui para
                 parametrizá-los.</p>
         </div>
 
@@ -117,7 +182,8 @@
                                         <!-- Title/Aggregator Label -->
                                         <span
                                             class="font-bold text-neutral-300 whitespace-nowrap uppercase text-xs tracking-wider">
-                                            Bloco {{ g + 1 }}: {{ aggregatorFieldDef?.label || config.aggregator }}
+                                            Bloco {{ g + 1 }}: {{ aggregatorFieldDef?.label || config.aggregator
+                                            }}
                                         </span>
                                     </div>
 
@@ -142,7 +208,8 @@
                                 <!-- Validation error for aggregator value itself -->
                                 <div *ngIf="expandedGroups[g] && group.get('aggregatorValue')?.invalid && group.get('aggregatorValue')?.touched"
                                     class="px-6 py-2 bg-red-900/10 text-red-400 text-xs font-semibold">
-                                    O valor do agregador ({{ aggregatorFieldDef?.label || config.aggregator }}) é
+                                    O valor do agregador ({{ aggregatorFieldDef?.label || config.aggregator }})
+                                    é
                                     obrigatório.
                                 </div>
                             </ng-container>
@@ -168,7 +235,8 @@
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                             d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
                                     </svg>
-                                    <span class="font-semibold text-xs leading-4">Conflito interno detectado! Faixas de
+                                    <span class="font-semibold text-xs leading-4">Conflito interno detectado!
+                                        Faixas de
                                         min/max deste bloco estão se sobrepondo.</span>
                                 </div>
 
@@ -253,11 +321,44 @@
                             sucesso!</span>
                     </div>
 
-                    <!-- Submit Button -->
-                    <div class="pt-8 flex justify-end gap-4 border-t border-neutral-700/50 mt-6">
+                    <div
+                        class="col-span-full pt-6 flex flex-col sm:flex-row justify-between items-start sm:items-end gap-6 border-t border-neutral-700/50 mt-4">
+
+                        <!-- Left Side: Profile Creation -->
+                        <div class="w-full sm:w-auto">
+                            <!-- Show generic Save Profile button if not currently saving and layer HAS parameterization -->
+                            <button *ngIf="!isSavingProfile && hasActiveParameterization" type="button"
+                                (click)="openSaveProfile()" [disabled]="paramForm.invalid"
+                                class="px-5 py-2.5 border border-emerald-500/50 text-emerald-400 bg-emerald-500/10 rounded-xl font-bold hover:bg-emerald-500/20 focus:ring-2 focus:ring-emerald-500/30 transition-all shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
+                                + Salvar como Novo Perfil
+                            </button>
+
+                            <!-- Show input form if 'isSavingProfile' is true -->
+                            <div *ngIf="isSavingProfile"
+                                class="flex flex-col gap-2 p-3 bg-neutral-900 border border-emerald-500/40 rounded-xl shadow-inner animate-[fadeIn_0.2s_ease-out]">
+                                <label class="text-xs font-bold text-emerald-400">Nome do novo perfil:</label>
+                                <div class="flex gap-2">
+                                    <input type="text" [formControl]="newProfileNameControl"
+                                        placeholder="Ex: Cenario Alta Copom"
+                                        class="w-full sm:w-56 px-3 py-2 bg-neutral-800 border border-neutral-700 rounded-lg focus:ring-1 focus:ring-emerald-500 text-neutral-100 placeholder-neutral-500 text-sm">
+                                    <button type="button" (click)="confirmSaveProfile()"
+                                        [disabled]="newProfileNameControl.invalid"
+                                        class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-500 disabled:opacity-50 font-bold shadow-md transition-colors text-sm">
+                                        Confirmar
+                                    </button>
+                                    <button type="button" (click)="cancelSaveProfile()"
+                                        class="px-3 py-2 bg-neutral-700 text-neutral-300 rounded-lg hover:bg-neutral-600 font-medium transition-colors text-sm">
+                                        X
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Right Side: Save Parameters -->
                         <button type="submit" [disabled]="paramForm.invalid"
-                            class="px-8 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-xl font-bold hover:from-emerald-500 hover:to-teal-500 focus:ring-4 focus:ring-emerald-500/30 transition-all shadow-lg shadow-emerald-500/25 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none active:scale-95 flex items-center gap-2">
-                            <span>Salvar Parâmetros</span>
+                            class="w-full sm:w-auto px-8 py-3 bg-gradient-to-r from-emerald-600 to-teal-600 text-white rounded-xl font-bold hover:from-emerald-500 hover:to-teal-500 focus:ring-4 focus:ring-emerald-500/30 transition-all shadow-lg shadow-emerald-500/25 disabled:opacity-50 disabled:cursor-not-allowed disabled:shadow-none active:scale-95 flex items-center justify-center gap-2">
+                            <span><ng-container *ngIf="hasActiveParameterization">Atualizar</ng-container><ng-container
+                                    *ngIf="!hasActiveParameterization">Salvar</ng-container> Parâmetros Ativos</span>
                             <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20"
                                 fill="currentColor">
                                 <path fill-rule="evenodd"
