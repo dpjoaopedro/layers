@@ -199,6 +199,20 @@
                         </div>
                     </div>
 
+                    <!-- Copy actions (always available) -->
+                    <div *ngIf="config" class="flex items-center gap-2 flex-wrap">
+                        <button *ngIf="copyFromCandidates.length > 0" type="button" (click)="openCopyFromModal()"
+                            class="flex items-center gap-1 px-3 py-1.5 border border-bb-border rounded-sm font-bold text-xs text-bb-text-muted hover:text-bb-text hover:border-bb-border-strong transition-colors">
+                            <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                            Copiar de...
+                        </button>
+                        <button *ngIf="hasActiveParameterization && contextProfiles.length >= 2" type="button" (click)="openCopyBetweenProfilesModal()"
+                            class="flex items-center gap-1 px-3 py-1.5 border border-bb-border rounded-sm font-bold text-xs text-bb-text-muted hover:text-bb-text hover:border-bb-border-strong transition-colors">
+                            <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/></svg>
+                            Copiar entre perfis
+                        </button>
+                    </div>
+
                     <!-- First save -->
                     <div *ngIf="!hasActiveParameterization && config" class="flex items-center justify-between">
                         <span class="text-[10px] text-bb-warning">Salve para criar perfil Default automaticamente.</span>
@@ -217,6 +231,99 @@
                 </div>
 
             </form>
+        </div>
+    </div>
+</div>
+
+<!-- COPY FROM MODAL -->
+<div *ngIf="showCopyFromModal" class="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50" (click)="closeCopyFromModal()">
+    <div class="bg-bb-panel border border-bb-border rounded-sm max-w-lg w-full max-h-[70vh] flex flex-col" (click)="$event.stopPropagation()">
+        <!-- Header -->
+        <div class="px-4 py-3 border-b border-bb-border flex items-center justify-between bg-bb-surface shrink-0">
+            <div>
+                <h3 class="text-sm font-bold text-bb-accent uppercase tracking-widest">Copiar Parametrização</h3>
+                <p class="text-[10px] text-bb-text-muted mt-0.5">Selecione a origem para preencher os blocos</p>
+            </div>
+            <button (click)="closeCopyFromModal()" class="text-bb-text-muted hover:text-bb-text transition-colors">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <!-- Search -->
+        <div class="px-4 pt-3 pb-2 shrink-0">
+            <input type="text" [(ngModel)]="copyFromSearchTerm" placeholder="Filtrar por indexador..."
+                class="w-full px-2 py-1.5 bg-bb-bg border border-bb-border rounded-sm text-bb-text text-sm focus:border-bb-accent focus:outline-none transition-colors">
+        </div>
+        <!-- List -->
+        <div class="px-4 pb-4 overflow-y-auto space-y-1.5">
+            <div *ngIf="filteredCopyFromCandidates.length === 0"
+                class="text-center text-bb-text-muted text-xs py-6">
+                Nenhuma parametrização disponível para copiar.
+            </div>
+            <div *ngFor="let source of filteredCopyFromCandidates"
+                 (click)="applyCopyFrom(source)"
+                 class="flex items-center justify-between p-2.5 border border-bb-border rounded-sm bg-bb-surface hover:border-bb-accent/50 hover:bg-bb-accent/5 cursor-pointer transition-colors">
+                <div class="flex items-center gap-2">
+                    <span class="text-xs font-medium text-bb-text">{{ getIndexerName(source.indexer) }}</span>
+                    <span class="text-[10px] text-bb-text-muted px-1.5 py-0.5 bg-bb-bg border border-bb-border rounded-sm">{{ source.blocks.length }} bloco(s)</span>
+                </div>
+                <span class="text-[10px] font-bold text-bb-accent">Usar</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- COPY BETWEEN PROFILES MODAL -->
+<div *ngIf="showCopyBetweenProfilesModal" class="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50" (click)="closeCopyBetweenProfilesModal()">
+    <div class="bg-bb-panel border border-bb-border rounded-sm max-w-md w-full" (click)="$event.stopPropagation()">
+        <!-- Header -->
+        <div class="px-4 py-3 border-b border-bb-border flex items-center justify-between bg-bb-surface shrink-0">
+            <div>
+                <h3 class="text-sm font-bold text-bb-accent uppercase tracking-widest">Copiar entre Perfis</h3>
+                <p class="text-[10px] text-bb-text-muted mt-0.5">Copia os blocos de um perfil para outro(s)</p>
+            </div>
+            <button (click)="closeCopyBetweenProfilesModal()" class="text-bb-text-muted hover:text-bb-text transition-colors">
+                <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+        </div>
+        <!-- Body -->
+        <div class="p-4 space-y-4">
+            <!-- Source -->
+            <div>
+                <label class="block text-[9px] font-bold text-bb-text-muted uppercase tracking-widest mb-1.5">Copiar de</label>
+                <select [(ngModel)]="copyBetweenSource" (ngModelChange)="onCopyBetweenSourceChange()"
+                    class="w-full px-2 py-1.5 bg-bb-bg border border-bb-border rounded-sm text-bb-text text-sm focus:border-bb-accent focus:outline-none transition-colors">
+                    <option value="">Selecione...</option>
+                    <option *ngFor="let p of copyBetweenSourceProfiles" [value]="p.name">{{ p.name }}</option>
+                </select>
+            </div>
+            <!-- Targets -->
+            <div>
+                <label class="block text-[9px] font-bold text-bb-text-muted uppercase tracking-widest mb-1.5">Copiar para</label>
+                <div class="space-y-1.5">
+                    <label *ngFor="let p of copyBetweenTargetProfiles"
+                        class="flex items-center gap-2 px-2.5 py-1.5 rounded-sm border cursor-pointer transition-colors"
+                        [ngClass]="copyBetweenTargets.includes(p.name) ? 'border-bb-accent/40 bg-bb-accent/5' : 'border-bb-border bg-bb-bg'">
+                        <input type="checkbox" [checked]="copyBetweenTargets.includes(p.name)" (change)="toggleCopyBetweenTarget(p.name)"
+                            class="accent-bb-accent">
+                        <span class="text-xs font-medium text-bb-text">{{ p.name }}</span>
+                        <span class="text-[10px] text-bb-text-muted ml-auto">
+                            {{ p.blocks.length === 0 ? 'vazio' : p.blocks.length + ' bloco(s)' }}
+                        </span>
+                    </label>
+                </div>
+            </div>
+        </div>
+        <!-- Footer -->
+        <div class="px-4 pb-4 flex items-center justify-end gap-2">
+            <button type="button" (click)="closeCopyBetweenProfilesModal()"
+                class="px-3 py-1.5 border border-bb-border rounded-sm text-xs text-bb-text-muted hover:text-bb-text hover:border-bb-border-strong transition-colors">
+                Cancelar
+            </button>
+            <button type="button" (click)="applyCopyBetweenProfiles()"
+                [disabled]="!copyBetweenSource || copyBetweenTargets.length === 0"
+                class="px-3 py-1.5 bg-bb-accent text-black rounded-sm font-bold text-xs hover:bg-bb-accent-hover disabled:opacity-40 transition-colors">
+                Copiar
+            </button>
         </div>
     </div>
 </div>

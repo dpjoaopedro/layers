@@ -304,6 +304,58 @@ export class LayerService {
         return newProfile;
     }
 
+    /** Copy a full parameterization (blocks + all profiles) from one (product, indexer) context
+     *  to another indexer of the same product. Overwrites any existing profiles for the target context.
+     *  Returns the saved parameterization. */
+    copyParameterizationWithProfiles(
+        sourceProduct: string,
+        sourceIndexer: string,
+        targetProduct: string,
+        targetIndexer: string
+    ): LayerParameterization {
+        const sourceParam = this.getParameterization(sourceProduct, sourceIndexer);
+        const sourceProfiles = this.getProfilesByContext(sourceProduct, sourceIndexer);
+
+        // Determine active profile name from source
+        const sourceActiveProfile = sourceParam?.activeProfileId
+            ? sourceProfiles.find(p => p.id === sourceParam.activeProfileId)
+            : sourceProfiles.find(p => p.isActive);
+        const activeProfileName = sourceActiveProfile?.name ?? this.FIXED_PROFILES[0];
+
+        // Remove existing profiles for the target context before cloning
+        this.profiles = this.profiles.filter(
+            p => !(p.product === targetProduct && p.indexer === targetIndexer)
+        );
+
+        // Clone each source profile into the target context
+        for (const src of sourceProfiles) {
+            const newId = `${targetProduct}_${targetIndexer}_${src.name}`;
+            const cloned: LayerProfile = {
+                id: newId,
+                name: src.name,
+                product: targetProduct,
+                indexer: targetIndexer,
+                blocks: JSON.parse(JSON.stringify(src.blocks)),
+                isActive: src.name === activeProfileName
+            };
+            this.profiles.push(cloned);
+        }
+
+        // Build and save the parameterization for the target context
+        const targetActiveProfile = this.profiles.find(
+            p => p.product === targetProduct && p.indexer === targetIndexer && p.name === activeProfileName
+        );
+        const blocks = targetActiveProfile?.blocks ?? sourceParam?.blocks ?? [];
+        const newParam: LayerParameterization = {
+            product: targetProduct,
+            indexer: targetIndexer,
+            blocks: JSON.parse(JSON.stringify(blocks)),
+            activeProfileId: targetActiveProfile?.id ?? null
+        };
+        this.saveParameterization(newParam);
+        return newParam;
+    }
+
     /** Find the profile by name for a context and activate it. Returns true if found. */
     applyProfileByName(name: string, product: string, indexer: string): boolean {
         const id = `${product}_${indexer}_${name}`;

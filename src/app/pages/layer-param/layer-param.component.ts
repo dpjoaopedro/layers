@@ -36,6 +36,15 @@ export class LayerParamComponent implements OnInit, OnDestroy {
     // Profile view modal
     viewingProfile: LayerProfile | null = null;
 
+    // Copy-from modal
+    showCopyFromModal = false;
+    copyFromSearchTerm = '';
+
+    // Copy-between-profiles modal
+    showCopyBetweenProfilesModal = false;
+    copyBetweenSource: string = '';
+    copyBetweenTargets: string[] = [];
+
     products: LayerProduct[] = [];
     indexers: LayerIndexer[] = [];
 
@@ -60,16 +69,7 @@ export class LayerParamComponent implements OnInit, OnDestroy {
     ngOnInit() {
         this.products = this.layerService.getProducts();
 
-        // Subscribe to route query params to pre-fill selection
-        this.routeSub = this.route.queryParams.subscribe(params => {
-            if (params['product'] && params['indexer']) {
-                this.selectionForm.patchValue({
-                    product: params['product'],
-                    indexer: params['indexer'],
-                });
-            }
-        });
-
+        // Must be subscribed before routeSub so that patchValue() triggered by query params is handled
         this.configSub = this.selectionForm.valueChanges.subscribe(val => {
             const { product, indexer } = val;
 
@@ -127,6 +127,16 @@ export class LayerParamComponent implements OnInit, OnDestroy {
                 this.hasActiveParameterization = false;
                 this.clearGroups();
                 this.contextProfiles = [];
+            }
+        });
+
+        // Subscribe to route query params to pre-fill selection (fires synchronously — configSub must be set up first)
+        this.routeSub = this.route.queryParams.subscribe(params => {
+            if (params['product'] && params['indexer']) {
+                this.selectionForm.patchValue({
+                    product: params['product'],
+                    indexer: params['indexer'],
+                });
             }
         });
     }
@@ -405,6 +415,119 @@ export class LayerParamComponent implements OnInit, OnDestroy {
 
     closeViewProfile() {
         this.viewingProfile = null;
+    }
+
+    // --- Copy-from modal ---
+
+    get copyFromCandidates(): LayerParameterization[] {
+        const currentProduct = this.selectionForm.get('product')?.value;
+        const currentIndexer = this.selectionForm.get('indexer')?.value;
+        return this.layerService.getAllParameterizations().filter(
+            p => p.product === currentProduct && p.indexer !== currentIndexer && p.blocks?.length > 0
+        );
+    }
+
+    get filteredCopyFromCandidates(): LayerParameterization[] {
+        const term = this.copyFromSearchTerm.toLowerCase();
+        if (!term) return this.copyFromCandidates;
+        return this.copyFromCandidates.filter(p => {
+            const indName = this.getIndexerName(p.indexer).toLowerCase();
+            return indName.includes(term);
+        });
+    }
+
+    openCopyFromModal() {
+        this.copyFromSearchTerm = '';
+        this.showCopyFromModal = true;
+    }
+
+    closeCopyFromModal() {
+        this.showCopyFromModal = false;
+    }
+
+    applyCopyFrom(source: LayerParameterization) {
+        const currentProduct = this.selectionForm.get('product')?.value;
+        const currentIndexer = this.selectionForm.get('indexer')?.value;
+        if (!currentProduct || !currentIndexer) return;
+
+        const newParam = this.layerService.copyParameterizationWithProfiles(
+            source.product, source.indexer, currentProduct, currentIndexer
+        );
+
+        this.hasActiveParameterization = true;
+        this.refreshContextProfiles();
+
+        const blocksToLoad = newParam.blocks?.length ? newParam.blocks : source.blocks;
+        if (blocksToLoad?.length) {
+            this.populateFormFromBlocks(blocksToLoad);
+        }
+        this.paramForm.markAsPristine();
+        this.closeCopyFromModal();
+    }
+
+    // --- Copy-between-profiles modal ---
+
+    get copyBetweenSourceProfiles(): LayerProfile[] {
+        return this.contextProfiles.filter(p => p.blocks && p.blocks.length > 0);
+    }
+
+    get copyBetweenTargetProfiles(): LayerProfile[] {
+        return this.contextProfiles.filter(p => p.name !== this.copyBetweenSource);
+    }
+
+    openCopyBetweenProfilesModal() {
+        const withBlocks = this.contextProfiles.filter(p => p.blocks && p.blocks.length > 0);
+        this.copyBetweenSource = withBlocks.length > 0 ? withBlocks[0].name : '';
+        this.copyBetweenTargets = this.contextProfiles
+            .filter(p => p.name !== this.copyBetweenSource)
+            .map(p => p.name);
+        this.showCopyBetweenProfilesModal = true;
+    }
+
+    closeCopyBetweenProfilesModal() {
+        this.showCopyBetweenProfilesModal = false;
+    }
+
+    onCopyBetweenSourceChange() {
+        this.copyBetweenTargets = this.contextProfiles
+            .filter(p => p.name !== this.copyBetweenSource)
+            .map(p => p.name);
+    }
+
+    toggleCopyBetweenTarget(name: string) {
+        const idx = this.copyBetweenTargets.indexOf(name);
+        if (idx === -1) {
+            this.copyBetweenTargets.push(name);
+        } else {
+            this.copyBetweenTargets.splice(idx, 1);
+        }
+    }
+
+    applyCopyBetweenProfiles() {
+        if (!this.copyBetweenSource || this.copyBetweenTargets.length === 0) return;
+        const product = this.currentProduct;
+        const indexer = this.currentIndexer;
+        const sourceProfile = this.contextProfiles.find(p => p.name === this.copyBetweenSource);
+        if (!sourceProfile || !sourceProfile.blocks.length) return;
+
+        for (const targetName of this.copyBetweenTargets) {
+            this.layerService.saveProfileByName(targetName, product, indexer, JSON.parse(JSON.stringify(sourceProfile.blocks)));
+        }
+        this.refreshContextProfiles();
+
+        // If the currently active profile is one of the targets, reload the form
+        const activeProfile = this.contextProfiles.find(p => p.isActive);
+        if (activeProfile && this.copyBetweenTargets.includes(activeProfile.name)) {
+            const updated = this.contextProfiles.find(p => p.name === activeProfile.name);
+            if (updated?.blocks.length) {
+                this.populateFormFromBlocks(updated.blocks);
+                this.paramForm.markAsDirty();
+            }
+        }
+
+        this.closeCopyBetweenProfilesModal();
+        this.showSuccess = true;
+        setTimeout(() => this.showSuccess = false, 3000);
     }
 
     // --- Navigation ---
