@@ -1,5 +1,20 @@
 import { Injectable } from '@angular/core';
 
+export interface LayerProduct {
+    id: string;
+    name: string;
+}
+
+export interface LayerIndexer {
+    id: string;
+    name: string;
+}
+
+export interface LayerProductIndexer {
+    productId: string;
+    indexerId: string;
+}
+
 export interface LayerFieldConfig {
     name: string;
     label: string;
@@ -8,7 +23,6 @@ export interface LayerFieldConfig {
 
 export interface LayerConfig {
     product: string;
-    indexer: string;
     endpoint: string;
     aggregator: string;
     fields: LayerFieldConfig[];
@@ -39,9 +53,23 @@ export interface LayerParameterization {
     providedIn: 'root'
 })
 export class LayerService {
+    readonly FIXED_PROFILES = ['Default', 'Alta Vol', 'After Market'];
     private configs: LayerConfig[] = [];
     private profiles: LayerProfile[] = [];
     private parameterizations: LayerParameterization[] = [];
+
+    private products: LayerProduct[] = [
+        { id: '1', name: 'NDF Commodity' },
+        { id: '2', name: 'NDF Moedas' },
+        { id: '3', name: 'SPOT' }
+    ];
+    private indexers: LayerIndexer[] = [
+        { id: '1', name: 'USDBRL' },
+        { id: '2', name: 'USDCOP' },
+        { id: '3', name: 'SOJA' },
+        { id: '4', name: 'OURO' }
+    ];
+    private productIndexers: LayerProductIndexer[] = [];
 
     constructor() {
         this.loadFromStorage();
@@ -57,6 +85,15 @@ export class LayerService {
 
             const storedParams = localStorage.getItem('layer_parameterizations');
             if (storedParams) this.parameterizations = JSON.parse(storedParams);
+
+            const storedProducts = localStorage.getItem('layer_products');
+            if (storedProducts) this.products = JSON.parse(storedProducts);
+
+            const storedIndexers = localStorage.getItem('layer_indexers');
+            if (storedIndexers) this.indexers = JSON.parse(storedIndexers);
+
+            const storedProductIndexers = localStorage.getItem('layer_product_indexers');
+            if (storedProductIndexers) this.productIndexers = JSON.parse(storedProductIndexers);
         }
     }
 
@@ -65,13 +102,16 @@ export class LayerService {
             localStorage.setItem('layer_configs', JSON.stringify(this.configs));
             localStorage.setItem('layer_profiles', JSON.stringify(this.profiles));
             localStorage.setItem('layer_parameterizations', JSON.stringify(this.parameterizations));
+            localStorage.setItem('layer_products', JSON.stringify(this.products));
+            localStorage.setItem('layer_indexers', JSON.stringify(this.indexers));
+            localStorage.setItem('layer_product_indexers', JSON.stringify(this.productIndexers));
         }
     }
 
     saveConfig(config: LayerConfig) {
-        // Check if config already exists for product+indexer, if so override. Otherwise push.
+        // Check if config already exists for product, if so override. Otherwise push.
         const existingIndex = this.configs.findIndex(
-            (c) => c.product === config.product && c.indexer === config.indexer
+            (c) => c.product === config.product
         );
 
         if (existingIndex > -1) {
@@ -84,9 +124,9 @@ export class LayerService {
         console.log('[LayerService] Current Configs:', this.configs);
     }
 
-    getConfig(product: string, indexer: string): LayerConfig | undefined {
+    getConfig(product: string): LayerConfig | undefined {
         return this.configs.find(
-            (c) => c.product === product && c.indexer === indexer
+            (c) => c.product === product
         );
     }
 
@@ -153,5 +193,74 @@ export class LayerService {
 
     getAllParameterizations(): LayerParameterization[] {
         return this.parameterizations;
+    }
+
+    // -- Products and Indexers --
+
+    getProducts(): LayerProduct[] {
+        return this.products;
+    }
+
+    getIndexers(): LayerIndexer[] {
+        return this.indexers;
+    }
+
+    getProductIndexers(): LayerProductIndexer[] {
+        return this.productIndexers;
+    }
+
+    addProduct(product: LayerProduct) {
+        if (!this.products.find(p => p.id === product.id)) {
+            this.products.push(product);
+            this.saveToStorage();
+        }
+    }
+
+    addIndexer(indexer: LayerIndexer) {
+        if (!this.indexers.find(i => i.id === indexer.id)) {
+            this.indexers.push(indexer);
+            this.saveToStorage();
+        }
+    }
+
+    linkProductIndexer(productId: string, indexerId: string) {
+        if (!this.productIndexers.find(pi => pi.productId === productId && pi.indexerId === indexerId)) {
+            this.productIndexers.push({ productId, indexerId });
+            this.saveToStorage();
+        }
+    }
+
+    getIndexersForProduct(productId: string): LayerIndexer[] {
+        const linkedIndexerIds = this.productIndexers
+            .filter(pi => pi.productId === productId)
+            .map(pi => pi.indexerId);
+        return this.indexers.filter(i => linkedIndexerIds.includes(i.id));
+    }
+
+    // -- Fixed-profile helpers --
+
+    /** Upsert a profile by name for a given (product, indexer) context.
+     *  Returns the (new or updated) profile. */
+    saveProfileByName(name: string, product: string, indexer: string, blocks: LayerProfileBlock[]): LayerProfile {
+        const id = `${product}_${indexer}_${name}`;
+        const existing = this.profiles.find(p => p.id === id);
+        if (existing) {
+            existing.blocks = blocks;
+            this.saveToStorage();
+            return existing;
+        }
+        const newProfile: LayerProfile = { id, name, product, indexer, blocks, isActive: false };
+        this.profiles.push(newProfile);
+        this.saveToStorage();
+        return newProfile;
+    }
+
+    /** Find the profile by name for a context and activate it. Returns true if found. */
+    applyProfileByName(name: string, product: string, indexer: string): boolean {
+        const id = `${product}_${indexer}_${name}`;
+        const profile = this.profiles.find(p => p.id === id);
+        if (!profile) return false;
+        this.activateProfile(profile.id);
+        return true;
     }
 }

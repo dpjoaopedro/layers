@@ -1,16 +1,20 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormArray, Validators, ReactiveFormsModule, AbstractControl, ValidationErrors, FormControl } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 import { Subscription } from 'rxjs';
-import { LayerService, LayerConfig, LayerFieldConfig, LayerProfile, LayerParameterization } from '../../services/layer.service';
+import { LayerService, LayerConfig, LayerFieldConfig, LayerProfile, LayerParameterization, LayerProduct, LayerIndexer } from '../../services/layer.service';
+import { LayerParamListComponent } from '../layer-param-list/layer-param-list.component';
 
 @Component({
     selector: 'app-layer-param',
-    imports: [CommonModule, ReactiveFormsModule],
+    imports: [CommonModule, ReactiveFormsModule, FormsModule, LayerParamListComponent],
     templateUrl: './layer-param.component.html',
     styleUrl: './layer-param.component.css'
 })
 export class LayerParamComponent implements OnInit, OnDestroy {
+
+    activeSubTab: 'list' | 'param' = 'list';
 
     // Selection state
     selectionForm: FormGroup;
@@ -26,22 +30,13 @@ export class LayerParamComponent implements OnInit, OnDestroy {
 
     // Profiles state
     profileFilterControl: FormControl;
-    isSavingProfile = false;
     newProfileNameControl: FormControl;
+    selectedProfileName: string;
+    contextProfiles: LayerProfile[] = [];
+    readonly FIXED_PROFILES: string[];
 
-    // Mock data for dropdowns
-    products = [
-        { id: '1', name: 'NDF Commodity' },
-        { id: '2', name: 'NDF Moedas' },
-        { id: '3', name: 'SPOT' }
-    ];
-
-    indexers = [
-        { id: '1', name: 'USDBRL' },
-        { id: '2', name: 'USDCOP' },
-        { id: '3', name: 'SOJA' },
-        { id: '4', name: 'OURO' }
-    ];
+    products: LayerProduct[] = [];
+    indexers: LayerIndexer[] = [];
 
     constructor(private fb: FormBuilder, private layerService: LayerService) {
         this.selectionForm = this.fb.group({
@@ -55,33 +50,56 @@ export class LayerParamComponent implements OnInit, OnDestroy {
 
         this.profileFilterControl = this.fb.control('') as FormControl;
         this.newProfileNameControl = this.fb.control('', Validators.required) as FormControl;
+        this.FIXED_PROFILES = this.layerService.FIXED_PROFILES;
+        this.selectedProfileName = this.FIXED_PROFILES[0];
     }
 
+    get currentProduct(): string { return this.selectionForm.get('product')?.value || ''; }
+    get currentIndexer(): string { return this.selectionForm.get('indexer')?.value || ''; }
+
     ngOnInit() {
+        this.products = this.layerService.getProducts();
+
         this.configSub = this.selectionForm.valueChanges.subscribe(val => {
             const { product, indexer } = val;
 
-            if (product && indexer) {
-                const foundConfig = this.layerService.getConfig(product, indexer);
-                if (foundConfig) {
-                    this.config = foundConfig;
-                    this.aggregatorFieldDef = foundConfig.fields.find((f: any) => f.name === foundConfig.aggregator) || null;
-                    this.resetAndInitializeGroups();
+            if (product) {
+                this.indexers = this.layerService.getIndexersForProduct(product);
 
-                    // Check if there is an active parameterization to unlock profiles
-                    const existingParam = this.layerService.getParameterization(product, indexer);
-                    this.hasActiveParameterization = !!existingParam;
+                // Check if current indexer is still valid for this product
+                const isIndexerValid = indexer && this.indexers.some(i => i.id === indexer);
+
+                if (indexer && isIndexerValid) {
+                    const foundConfig = this.layerService.getConfig(product);
+                    if (foundConfig) {
+                        this.config = foundConfig;
+                        this.aggregatorFieldDef = foundConfig.fields.find((f: any) => f.name === foundConfig.aggregator) || null;
+                        this.resetAndInitializeGroups();
+
+                        // Check if there is an active parameterization to unlock profiles
+                        const existingParam = this.layerService.getParameterization(product, indexer);
+                        this.hasActiveParameterization = !!existingParam;
+                    } else {
+                        this.config = null;
+                        this.aggregatorFieldDef = null;
+                        this.hasActiveParameterization = false;
+                        this.clearGroups();
+                    }
+                    this.contextProfiles = this.layerService.getProfilesByContext(product, indexer);
                 } else {
                     this.config = null;
                     this.aggregatorFieldDef = null;
                     this.hasActiveParameterization = false;
                     this.clearGroups();
+                    this.contextProfiles = [];
                 }
             } else {
+                this.indexers = [];
                 this.config = null;
                 this.aggregatorFieldDef = null;
                 this.hasActiveParameterization = false;
                 this.clearGroups();
+                this.contextProfiles = [];
             }
         });
     }
@@ -191,17 +209,16 @@ export class LayerParamComponent implements OnInit, OnDestroy {
         return null;
     }
 
-    submit() {
+    submit(activeProfileId: string | null = null) {
         if (this.paramForm.valid && this.config) {
             const rawBlocks = this.paramForm.getRawValue().groups;
+            const indexer = this.selectionForm.get('indexer')?.value;
 
-            // Unlink active profile if parameters are changed manually?
-            // Yes, let's keep it simple and just save the new params.
             const newParam: LayerParameterization = {
                 product: this.config.product,
-                indexer: this.config.indexer,
+                indexer: indexer,
                 blocks: rawBlocks,
-                activeProfileId: null
+                activeProfileId: activeProfileId
             };
 
             this.layerService.saveParameterization(newParam);
@@ -211,7 +228,6 @@ export class LayerParamComponent implements OnInit, OnDestroy {
             setTimeout(() => this.showSuccess = false, 3000);
         } else {
             this.paramForm.markAllAsTouched();
-            // Automatically expand groups with invalid contents to show errors
             for (let i = 0; i < this.groups.length; i++) {
                 if (this.groups.at(i).invalid) {
                     this.expandedGroups[i] = true;
@@ -245,37 +261,31 @@ export class LayerParamComponent implements OnInit, OnDestroy {
         return this.indexers.find(i => i.id === id)?.name || id;
     }
 
-    openSaveProfile() {
-        if (this.paramForm.invalid || !this.config || !this.hasActiveParameterization) {
+    refreshContextProfiles() {
+        const { product, indexer } = this.selectionForm.value;
+        if (product && indexer) {
+            this.contextProfiles = this.layerService.getProfilesByContext(product, indexer);
+        }
+    }
+
+    saveAndApplyProfile() {
+        if (!this.config || this.paramForm.invalid || this.newProfileNameControl.invalid) {
             this.paramForm.markAllAsTouched();
             return;
         }
-        this.isSavingProfile = true;
+
+        const indexer = this.selectionForm.get('indexer')?.value;
+        const profileName = this.newProfileNameControl.value;
+        const profile = this.layerService.saveProfileByName(
+            profileName,
+            this.config.product,
+            indexer,
+            this.paramForm.getRawValue().groups
+        );
+        this.layerService.activateProfile(profile.id);
+        this.submit(profile.id);
+        this.refreshContextProfiles();
         this.newProfileNameControl.reset();
-    }
-
-    cancelSaveProfile() {
-        this.isSavingProfile = false;
-    }
-
-    confirmSaveProfile() {
-        if (this.newProfileNameControl.invalid || !this.config) return;
-
-        const name = this.newProfileNameControl.value;
-        const newProfile: LayerProfile = {
-            id: Date.now().toString(),
-            name,
-            product: this.config.product,
-            indexer: this.config.indexer,
-            blocks: this.paramForm.getRawValue().groups,
-            isActive: false
-        };
-
-        this.layerService.saveProfile(newProfile);
-        this.isSavingProfile = false;
-
-        this.showSuccess = true;
-        setTimeout(() => this.showSuccess = false, 3000);
     }
 
     applyProfile(profile: LayerProfile) {
@@ -303,8 +313,28 @@ export class LayerParamComponent implements OnInit, OnDestroy {
                     this.expandedGroups.push(false);
                 });
                 this.layerService.activateProfile(profile.id);
-                this.submit();
+                this.submit(profile.id);
+                this.refreshContextProfiles();
             }
         });
+    }
+
+    // --- Sub-Navigation Actions ---
+    onEditParam(payload: { productId: string, indexerId: string }) {
+        this.activeSubTab = 'param';
+        // Delay patching to allow view to render so selectionForm exists in template? 
+        // Oh wait, selectionForm is always initialized.
+        setTimeout(() => {
+            this.selectionForm.patchValue({
+                product: payload.productId,
+                indexer: payload.indexerId
+            });
+        });
+    }
+
+    onCreateNew() {
+        this.activeSubTab = 'param';
+        this.selectionForm.reset();
+        this.clearGroups();
     }
 }

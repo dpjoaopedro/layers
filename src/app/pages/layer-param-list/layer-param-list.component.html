@@ -1,0 +1,92 @@
+<div class="mb-8 flex items-center justify-between">
+    <div>
+        <h3 class="text-2xl font-bold tracking-tight text-neutral-100">Layers Parametrizados</h3>
+        <p class="text-neutral-400 text-sm mt-1">Gerencie as parametrizações existentes ou crie novas regras.</p>
+    </div>
+    <button (click)="onCreate()"
+        class="flex items-center gap-2 px-6 py-2.5 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl font-bold hover:from-blue-500 hover:to-indigo-500 transition-all shadow-lg shadow-blue-500/25 active:scale-95">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+            <path fill-rule="evenodd"
+                d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z"
+                clip-rule="evenodd" />
+        </svg>
+        Nova Parametrização
+    </button>
+</div>
+
+<div class="bg-neutral-900 rounded-xl border border-neutral-700/50 shadow-inner overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-sm text-left text-neutral-400">
+            <thead class="text-xs text-neutral-500 uppercase bg-neutral-800/50 border-b border-neutral-700/50">
+                <tr>
+                    <th scope="col" class="px-6 py-4">Produto</th>
+                    <th scope="col" class="px-6 py-4">Indexador</th>
+                    <th scope="col" class="px-6 py-4">Perfil Ativo</th>
+                    <th scope="col" class="px-6 py-4 text-center">Blocos</th>
+                    <th scope="col" class="px-6 py-4 text-right">Ação</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr *ngFor="let param of parameterizations"
+                    class="border-b border-neutral-800 hover:bg-neutral-800/30 transition-colors group">
+                    <td class="px-6 py-4">
+                        <span
+                            class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-900/20 text-blue-400 border border-blue-800/30 font-semibold">
+                            {{ getProductName(param.product) }}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span
+                            class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-900/20 text-indigo-400 border border-indigo-800/30 font-semibold">
+                            {{ getIndexerName(param.indexer) }}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4">
+                        <span *ngIf="param.activeProfileId"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-900/30 text-emerald-400 border border-emerald-800/30 text-xs font-semibold">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-3 w-3" viewBox="0 0 20 20"
+                                fill="currentColor">
+                                <path fill-rule="evenodd"
+                                    d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
+                                    clip-rule="evenodd" />
+                            </svg>
+                            {{ getActiveProfileName(param) }}
+                        </span>
+                        <span *ngIf="!param.activeProfileId" class="text-neutral-600 text-xs italic">Sem perfil</span>
+                    </td>
+                    <td class="px-6 py-4 text-center font-mono">
+                        <span class="bg-neutral-800 text-neutral-300 px-3 py-1 rounded-lg border border-neutral-700">
+                            {{ param.blocks.length }} bloco(s)
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 text-right">
+                        <button (click)="onEdit(param)"
+                            class="text-blue-400 hover:text-blue-300 font-semibold transition-colors flex items-center justify-end gap-1 w-full opacity-50 group-hover:opacity-100">
+                            <span>Editar</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20"
+                                fill="currentColor">
+                                <path fill-rule="evenodd"
+                                    d="M7.293 14.707a1 1 0 010-1.414L10.586 10 7.293 6.707a1 1 0 011.414-1.414l4 4a1 1 0 010 1.414l-4 4a1 1 0 01-1.414 0z"
+                                    clip-rule="evenodd" />
+                            </svg>
+                        </button>
+                    </td>
+                </tr>
+
+                <tr *ngIf="parameterizations.length === 0">
+                    <td colspan="5" class="px-6 py-12 text-center">
+                        <div class="flex flex-col items-center justify-center text-neutral-500 space-y-3">
+                            <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12 text-neutral-600" fill="none"
+                                viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                                    d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                            </svg>
+                            <span class="text-lg font-medium">Nenhuma parametrização encontrada.</span>
+                            <p class="text-sm">Clique em "Nova Parametrização" para começar.</p>
+                        </div>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>

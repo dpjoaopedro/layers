@@ -1,35 +1,26 @@
-import { Component } from '@angular/core';
+import { Component, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, FormArray, Validators, ReactiveFormsModule } from '@angular/forms';
-import { LayerService, LayerConfig } from '../../services/layer.service';
+import { LayerService, LayerConfig, LayerProduct, LayerIndexer, LayerProductIndexer } from '../../services/layer.service';
+import { LayerCadastrosComponent } from '../layer-cadastros/layer-cadastros.component';
 
 @Component({
     selector: 'app-layer-config',
-    imports: [CommonModule, ReactiveFormsModule],
+    imports: [CommonModule, ReactiveFormsModule, LayerCadastrosComponent],
     templateUrl: './layer-config.component.html',
     styleUrl: './layer-config.component.css',
 })
-export class LayerConfigComponent {
+export class LayerConfigComponent implements OnInit {
+    activeSubTab: 'cadastro' | 'config' = 'cadastro';
     layerForm: FormGroup;
 
-    // Mock data for dropdowns
-    products = [
-        { id: '1', name: 'NDF Commodity' },
-        { id: '2', name: 'NDF Moedas' },
-        { id: '3', name: 'SPOT' }
-    ];
-
-    indexers = [
-        { id: '1', name: 'USDBRL' },
-        { id: '2', name: 'USDCOP' },
-        { id: '3', name: 'SOJA' },
-        { id: '4', name: 'OURO' }
-    ];
+    products: LayerProduct[] = [];
+    indexers: LayerIndexer[] = [];
+    productIndexers: LayerProductIndexer[] = [];
 
     constructor(private fb: FormBuilder, private layerService: LayerService) {
         this.layerForm = this.fb.group({
             product: ['', Validators.required],
-            indexer: ['', Validators.required],
             endpoint: ['', Validators.required],
             aggregator: [''],
             fields: this.fb.array([
@@ -37,6 +28,16 @@ export class LayerConfigComponent {
                 this.createField('max', '', true)
             ])
         });
+    }
+
+    ngOnInit() {
+        this.loadData();
+    }
+
+    loadData() {
+        this.products = this.layerService.getProducts();
+        this.indexers = this.layerService.getIndexers();
+        this.productIndexers = this.layerService.getProductIndexers();
     }
 
     get fields() {
