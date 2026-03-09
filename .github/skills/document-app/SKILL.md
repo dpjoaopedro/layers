@@ -15,6 +15,10 @@ argument-hint: "Describe what to document and where to save (e.g., 'Document all
 
 ## Procedure
 
+## Important
+
+Do not write describe the tech stack. It should be stack agnostic. Focus on the structure and content of the documentation, not the specific technologies used in the app. The goal is to create a comprehensive set of Markdown files that cover all aspects of the application in a clear and organized manner, regardless of the underlying tech stack.
+
 ### Phase 1 — Deep Codebase Exploration
 
 Explore the codebase thoroughly BEFORE writing any documentation. Use parallel subagents for speed.
@@ -32,7 +36,7 @@ Create a documentation tree organized by context. Adapt categories to the projec
 
 ```
 <output-folder>/
-├── README.md                    — Overview, purpose, stack, feature summary, full index
+├── README.md                    — Overview, purpose, feature summary, full index
 ├── arquitetura/                 — (or architecture/)
 │   ├── visao-geral.md           — App type, framework, component tree, theme
 │   ├── modelo-dados.md          — Interfaces, relationships diagram, persistence
@@ -60,7 +64,6 @@ For each file, follow these content guidelines:
 
 #### README.md (Root Index)
 - App purpose in 2-3 sentences
-- Tech stack table (framework, language, CSS, test runner, key deps)
 - Bullet list of main features
 - Full index with relative links to every other doc file
 - Project folder structure overview
